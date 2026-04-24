@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Microscope — Timeline Companion</title>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #141218;
+  --surface: #1f1c25;
+  --surface-2: #29252f;
+  --ink: #ece7f2;
+  --ink-dim: #a79eb3;
+  --line: #3a3440;
+  --light-card: #f4ecd4;
+  --light-ink: #221b12;
+  --dark-card: #2a2434;
+  --dark-ink: #efe9ff;
+  --period-accent: #4a9ebd;
+  --event-accent: #c97a3e;
+  --scene-accent: #8a6cb3;
+  --focus-glow: 0 0 0 3px #ffcf4a, 0 0 16px 3px rgba(255,207,74,.45);
+  --danger: #e05b5b;
+  --ok: #51b37e;
+  --card-radius: 10px;
+  --gap: 10px;
+  --sheet-duration: 220ms;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--ink);
+             font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+             overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; background: var(--surface-2); border: 1px solid var(--line);
+         border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+button:hover { background: #342e3d; }
+button.primary { background: var(--period-accent); border-color: transparent; color: #071319; font-weight: 600; }
+button.danger { background: var(--danger); border-color: transparent; color: #fff; }
+button.ghost { background: transparent; border-color: var(--line); }
+input[type=text], textarea, select {
+  font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 6px; padding: 7px 9px; width: 100%;
+}
+textarea { resize: vertical; min-height: 60px; }
+label { display: block; font-size: 13px; color: var(--ink-dim); margin: 8px 0 4px; }
+h1, h2, h3 { margin: 0; }
+small { color: var(--ink-dim); }
+
+/* ========== APP SHELL ========== */
+#app { display: grid;
+       grid-template-columns: 150px 1fr 300px;
+       grid-template-rows: auto 1fr;
+       grid-template-areas: "header header header" "tray timeline side";
+       height: 100vh; height: 100dvh; }
+
+#header {
+  grid-area: header;
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+  padding: 10px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+#header .brand { font-weight: 700; font-size: 18px; letter-spacing: .5px; color: #fff; }
+#header .brand .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+                      background: var(--period-accent); margin-right: 6px; vertical-align: middle; }
+#big-picture-bar {
+  flex: 1 1 220px; min-width: 180px;
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px;
+  padding: 5px 10px;
+  font-style: italic; color: var(--ink-dim);
+  cursor: pointer;
+}
+#big-picture-bar:hover { border-color: var(--period-accent); color: var(--ink); }
+#round-bar {
+  display: flex; align-items: center; gap: 8px;
+  flex-wrap: wrap;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px;
+  padding: 4px 8px;
+}
+#round-bar .phase-steps { display: flex; gap: 3px; align-items: center; }
+.phase-step { padding: 2px 7px; border-radius: 4px; font-size: 12px;
+              background: transparent; color: var(--ink-dim); }
+.phase-step.active { background: var(--period-accent); color: #071319; font-weight: 600; }
+#header .header-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+#header button { font-size: 13px; }
+
+.menu-wrap { position: relative; display: inline-block; }
+.menu-wrap .menu {
+  position: absolute; top: 100%; right: 0; margin-top: 4px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 4px; min-width: 220px; display: none; z-index: 200;
+  box-shadow: 0 8px 20px rgba(0,0,0,.5);
+}
+.menu-wrap.open .menu { display: block; }
+.menu button { display: block; width: 100%; text-align: left; background: transparent; border: none; padding: 8px 10px; border-radius: 4px; }
+.menu button:hover { background: var(--surface-2); }
+.menu button small { display: block; color: var(--ink-dim); font-size: 11px; }
+.menu .sep { height: 1px; background: var(--line); margin: 4px 2px; }
+
+/* ========== TRAY (desktop left sidebar) ========== */
+#tray {
+  grid-area: tray;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  padding: 12px 10px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 10px;
+}
+#tray .tray-label { font-size: 11px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 1px; }
+.tray-card {
+  border: 2px dashed var(--line);
+  border-radius: var(--card-radius);
+  background: var(--surface-2);
+  padding: 10px 8px;
+  text-align: center;
+  color: var(--ink-dim);
+  font-weight: 600;
+  cursor: grab;
+  user-select: none;
+  touch-action: manipulation;
+  transition: border-color .1s;
+}
+.tray-card:active { cursor: grabbing; }
+.tray-card[data-card-type=period] { border-color: var(--period-accent); min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.tray-card[data-card-type=event]  { border-color: var(--event-accent);  min-height: 50px;  }
+.tray-card[data-card-type=scene]  { border-color: var(--scene-accent);  min-height: 90px;  }
+.tray-card .hint { display: block; font-size: 11px; font-weight: 400; color: var(--ink-dim); margin-top: 4px; }
+
+/* ========== TIMELINE ========== */
+#timeline-area {
+  grid-area: timeline;
+  overflow-x: auto;
+  overflow-y: auto;
+  padding: 14px;
+  touch-action: pan-x pan-y;
+  background: linear-gradient(180deg, var(--bg), #0f0d12);
+}
+#timeline-root {
+  display: flex;
+  gap: var(--gap);
+  align-items: flex-start;
+  min-height: 100%;
+  padding-bottom: 60px;
+}
+.period-column {
+  min-width: 230px; width: 230px;
+  flex-shrink: 0;
+  display: flex; flex-direction: column; gap: 8px;
+}
+
+.insert-slot {
+  width: 14px; align-self: stretch;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity .15s;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.insert-slot:hover { opacity: 1; }
+body.is-touch .insert-slot { opacity: 0.5; }
+.insert-slot .plus {
+  background: var(--period-accent); color: #071319;
+  width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,.3);
+}
+
+/* ========== CARDS ========== */
+.card {
+  position: relative;
+  border-radius: var(--card-radius);
+  padding: 10px 12px;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,.3);
+  user-select: none;
+  touch-action: manipulation;
+  transition: box-shadow .15s, transform .1s;
+}
+.card:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,0,0,.45); }
+.card.tone-light { background: var(--light-card); color: var(--light-ink); }
+.card.tone-dark  { background: var(--dark-card);  color: var(--dark-ink);  border: 1px solid #463c54; }
+.card.focused    { box-shadow: var(--focus-glow); }
+
+.card--period {
+  min-height: 200px;
+  border-top: 5px solid var(--period-accent);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.card--period .period-title { font-weight: 700; font-size: 15px; line-height: 1.25; }
+.card--period .period-desc { font-size: 12px; line-height: 1.35; opacity: .85; }
+.card--period.bookend { outline: 2px dashed rgba(255,255,255,.3); outline-offset: -6px; }
+.card--period.bookend.tone-light { outline-color: rgba(0,0,0,.25); }
+.card--period .bookend-tag { font-size: 10px; letter-spacing: 2px; font-weight: 700; opacity: .6; text-align: center; margin-top: auto; }
+
+.card--event {
+  width: 100%;
+  min-height: 60px;
+  border-left: 5px solid var(--event-accent);
+  padding: 8px 10px;
+}
+.card--event .event-title { font-weight: 600; font-size: 13px; line-height: 1.3; }
+.card--event .event-desc { font-size: 11px; line-height: 1.35; opacity: .75; margin-top: 3px; }
+
+.card--scene {
+  min-height: 90px;
+  border-left: 5px solid var(--scene-accent);
+  padding: 8px 10px;
+  background: var(--light-card);
+  color: var(--light-ink);
+  margin-top: 6px;
+  margin-left: 14px;
+  width: calc(100% - 14px);
+}
+.card--scene.tone-dark { background: var(--dark-card); color: var(--dark-ink); }
+.card--scene .scene-q { font-weight: 600; font-size: 12px; line-height: 1.3; font-style: italic; }
+.card--scene .scene-body { font-size: 11px; line-height: 1.35; opacity: .8; margin-top: 3px; }
+
+.card .card-header { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.card .card-header .title { flex: 1; min-width: 0; word-break: break-word; }
+.card .card-actions { display: flex; gap: 3px; opacity: 0; transition: opacity .15s; }
+.card:hover .card-actions, body.is-touch .card-actions { opacity: 1; }
+.card-actions button { background: rgba(0,0,0,.15); color: inherit; border: none; padding: 2px 5px;
+                       font-size: 11px; border-radius: 4px; }
+.card-actions button:hover { background: rgba(0,0,0,.3); }
+.card.tone-dark .card-actions button { background: rgba(255,255,255,.1); }
+.card.tone-dark .card-actions button:hover { background: rgba(255,255,255,.2); }
+
+.tone-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor;
+            display: inline-block; flex-shrink: 0; }
+.tone-dot--dark { background: currentColor; }
+
+.events-list, .scenes-list { display: flex; flex-direction: column; gap: 0; min-height: 40px; }
+.scenes-list { margin-top: 4px; }
+
+.add-btn {
+  background: transparent;
+  border: 1px dashed var(--line);
+  color: var(--ink-dim);
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  margin-top: 6px;
+  cursor: pointer;
+}
+.add-btn:hover { color: var(--ink); border-color: var(--period-accent); }
+.card .add-btn { background: rgba(0,0,0,.08); border-color: rgba(0,0,0,.2); color: inherit; }
+.card.tone-dark .add-btn { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.2); }
+
+/* SortableJS drag classes */
+.drag-ghost { opacity: 0.35; }
+.drag-chosen { cursor: grabbing !important; }
+.drag-drag { opacity: 0.95; transform: rotate(1deg) scale(1.02); }
+
+/* ========== SIDE PANEL ========== */
+#side {
+  grid-area: side;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  padding: 12px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.panel { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+.panel h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px;
+            color: var(--ink-dim); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap; }
+.panel h3 button { font-size: 11px; padding: 3px 7px; }
+
+.focus-text { font-size: 14px; line-height: 1.35; font-weight: 600; color: #ffcf4a; }
+.focus-meta { font-size: 11px; color: var(--ink-dim); margin-top: 4px; }
+.focus-empty { color: var(--ink-dim); font-style: italic; font-size: 13px; }
+
+.palette-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.palette-list { min-height: 30px; }
+.palette-list h4 { font-size: 11px; margin: 0 0 4px; }
+.palette-list.yes h4 { color: var(--ok); }
+.palette-list.no  h4 { color: var(--danger); }
+.palette-item, .legacy-item, .player-item {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 4px;
+  padding: 4px 6px; margin-bottom: 4px; font-size: 12px; line-height: 1.3;
+  display: flex; align-items: center; gap: 6px;
+}
+.palette-item .x, .legacy-item .x, .player-item .x {
+  margin-left: auto; cursor: pointer; color: var(--ink-dim); font-size: 14px; padding: 0 4px;
+}
+.palette-item .x:hover, .legacy-item .x:hover, .player-item .x:hover { color: var(--danger); }
+.player-swatch { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.player-item.lens { border-color: #ffcf4a; }
+.player-item.lens::after { content: "LENS"; font-size: 9px; background: #ffcf4a; color: #000;
+                           padding: 1px 4px; border-radius: 3px; font-weight: 700; }
+
+.legacy-owner { font-size: 10px; color: var(--ink-dim); }
+
+/* ========== MODAL ========== */
+#modal {
+  position: fixed; inset: 0; background: rgba(0,0,0,.65);
+  display: none; align-items: center; justify-content: center;
+  z-index: 1000; padding: 16px;
+}
+#modal.open { display: flex; }
+.modal-content {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 10px; max-width: 520px; width: 100%;
+  max-height: 90vh; overflow-y: auto; padding: 16px;
+}
+.modal-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.modal-header h2 { font-size: 17px; flex: 1; }
+.modal-actions { display: flex; gap: 8px; margin-top: 14px; justify-content: flex-end; flex-wrap: wrap; }
+.modal-actions .spacer { flex: 1; }
+
+.tone-radio { display: flex; gap: 10px; margin-top: 4px; }
+.tone-radio label { display: flex; align-items: center; gap: 6px; cursor: pointer; margin: 0; padding: 6px 10px;
+                    border: 1px solid var(--line); border-radius: 6px; flex: 1; color: var(--ink); font-size: 14px; }
+.tone-radio label.selected { border-color: #ffcf4a; background: rgba(255,207,74,.1); }
+.tone-radio input { display: none; }
+
+/* ========== TOASTS ========== */
+#toast-area { position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+              z-index: 2000; pointer-events: none; display: flex; flex-direction: column; gap: 8px; }
+.toast { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line);
+         border-radius: 6px; padding: 8px 14px; font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,.5);
+         animation: toast-in 0.2s ease-out; }
+.toast.ok { border-color: var(--ok); }
+.toast.err { border-color: var(--danger); }
+@keyframes toast-in { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ========== ZOOM MODES ========== */
+body.zoom-overview .period-desc,
+body.zoom-overview .event-desc,
+body.zoom-overview .card--scene,
+body.zoom-overview .scenes-list,
+body.zoom-overview .add-btn { display: none !important; }
+body.zoom-overview .card--event { min-height: 32px; padding: 6px 10px; }
+body.zoom-overview .card--period { min-height: 160px; }
+
+/* ========== MOBILE ========== */
+#tabbar { display: none; }
+#sheet-backdrop { display: none; }
+
+@media (max-width: 900px) {
+  #app { grid-template-columns: 1fr; grid-template-areas: "header" "timeline"; }
+  #tray, #side { display: none; }
+
+  #tabbar {
+    display: flex; position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface); border-top: 1px solid var(--line);
+    z-index: 500; justify-content: space-around;
+    padding: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom));
+  }
+  #tabbar button { flex: 1; background: transparent; border: none; padding: 8px 4px;
+                   font-size: 11px; color: var(--ink-dim); }
+  #tabbar button.active { color: var(--period-accent); }
+
+  #timeline-area { padding-bottom: 80px; }
+
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: var(--surface); border-top: 1px solid var(--line);
+    border-radius: 14px 14px 0 0;
+    max-height: 75vh; overflow-y: auto;
+    transform: translateY(100%);
+    transition: transform var(--sheet-duration);
+    z-index: 600;
+    padding: 14px; padding-bottom: calc(70px + env(safe-area-inset-bottom));
+  }
+  .sheet.open { transform: none; }
+  .sheet .sheet-handle {
+    width: 40px; height: 4px; border-radius: 2px; background: var(--line);
+    margin: -4px auto 10px;
+  }
+  #sheet-backdrop {
+    display: block; position: fixed; inset: 0; background: rgba(0,0,0,.5);
+    opacity: 0; pointer-events: none; transition: opacity var(--sheet-duration);
+    z-index: 550;
+  }
+  body.sheet-open #sheet-backdrop { opacity: 1; pointer-events: auto; }
+
+  #big-picture-bar { order: 10; width: 100%; }
+  #round-bar { order: 11; width: 100%; }
+  #header .header-actions { order: 12; }
+
+  .tray-card { min-height: 80px !important; }
+
+  .card .card-actions { opacity: 1; }
+}
+
+/* Hide utility */
+.hidden { display: none !important; }
+
+/* ========== FIRST-RUN BANNER ========== */
+#welcome-banner {
+  background: linear-gradient(90deg, rgba(74,158,189,.2), rgba(138,108,179,.2));
+  border: 1px solid var(--period-accent);
+  padding: 8px 12px; border-radius: 6px;
+  margin-bottom: 12px; font-size: 13px;
+  display: flex; align-items: center; gap: 10px;
+}
+#welcome-banner button { margin-left: auto; }
+
+/* ========== PRINT ========== */
+@media print {
+  @page { size: landscape; margin: 10mm; }
+  body { background: #fff; color: #000; }
+  #header, #tray, #side, #tabbar, #sheet-backdrop, .sheet, #modal,
+  .card-actions, .add-btn, .insert-slot, #welcome-banner { display: none !important; }
+  #app { display: block; height: auto; }
+  #timeline-area { overflow: visible !important; padding: 0; background: #fff; }
+  #timeline-root { flex-wrap: nowrap; }
+  .card { box-shadow: none; border: 1px solid #888; page-break-inside: avoid; color: #000 !important; }
+  .card.tone-light { background: #faf4e1 !important; }
+  .card.tone-dark  { background: #e6e1ee !important; color: #000 !important; }
+  .card--scene.tone-dark { background: #e6e1ee !important; color: #000 !important; }
+  .card.focused { box-shadow: 0 0 0 2px #d9a500; }
+}
+
+/* Rendering overlay */
+#render-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.7);
+  display: none; align-items: center; justify-content: center;
+  z-index: 3000; font-size: 15px; color: #fff;
+}
+#render-overlay.on { display: flex; }
+
+/* Prompts popover */
+#prompts-pop {
+  position: fixed; top: 60px; right: 14px;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 8px; padding: 12px; width: 320px; max-height: 70vh; overflow-y: auto;
+  box-shadow: 0 8px 24px rgba(0,0,0,.6); z-index: 700;
+  display: none;
+}
+@media (max-width: 900px) {
+  #prompts-pop { right: 8px; left: 8px; width: auto; top: 52px; }
+}
+#prompts-pop.open { display: block; }
+#prompts-pop .tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+#prompts-pop .tabs button.active { background: var(--period-accent); color: #071319; }
+#prompts-pop .prompt-item {
+  padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 6px; margin-bottom: 6px; font-size: 13px; line-height: 1.35;
+  cursor: pointer;
+}
+#prompts-pop .prompt-item:hover { border-color: var(--period-accent); }
+
+/* Slots modal rows */
+.slot-row {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 10px 8px; border-bottom: 1px solid var(--line);
+}
+.slot-row:last-child { border-bottom: none; }
+.slot-row .slot-label { flex: 1; min-width: 160px; }
+.slot-row .slot-meta { font-size: 11px; color: var(--ink-dim); }
+.slot-row.active { background: rgba(74,158,189,.1); }
+.slot-row button { font-size: 12px; padding: 4px 8px; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header id="header">
+    <div class="brand"><span class="dot"></span>Microscope</div>
+    <div id="big-picture-bar" title="Click to edit Big Picture">
+      <span id="big-picture-text">Big Picture…</span>
+    </div>
+    <div id="round-bar">
+      <span style="font-size:12px;color:var(--ink-dim);">R<b id="round-num">1</b></span>
+      <span style="font-size:12px;">· Lens:</span>
+      <select id="lens-select" style="font-size:12px;padding:2px 4px;width:auto;"></select>
+      <div class="phase-steps">
+        <span class="phase-step" data-phase="focus">Focus</span>
+        <span class="phase-step" data-phase="play">Play</span>
+        <span class="phase-step" data-phase="legacy">Legacy</span>
+      </div>
+      <button id="next-phase-btn" title="Advance phase">Next ▶</button>
+    </div>
+    <div class="header-actions">
+      <button id="zoom-btn" title="Toggle overview / detail">Overview</button>
+      <button id="prompts-btn">💡 Ideas</button>
+      <div class="menu-wrap" id="export-menu-wrap">
+        <button id="export-btn">Export ▾</button>
+        <div class="menu">
+          <button data-export="json">Export JSON<small>full save file</small></button>
+          <button data-export="markdown">Export Markdown<small>readable outline</small></button>
+          <button data-export="png">Export PNG<small>image of timeline</small></button>
+          <div class="sep"></div>
+          <button data-export="pdf-print">PDF (Print)<small>crisp, selectable text</small></button>
+          <button data-export="pdf-image">PDF (Image)<small>one-click download</small></button>
+          <div class="sep"></div>
+          <button id="import-btn-menu">Import JSON…</button>
+        </div>
+      </div>
+      <button id="slots-btn">💾 Slots</button>
+    </div>
+  </header>
+
+  <aside id="tray">
+    <div class="tray-label">Drag to add</div>
+    <div class="tray-card" data-card-type="period">＋ Period<span class="hint">tall card, a chunk of time</span></div>
+    <div class="tray-card" data-card-type="event">＋ Event<span class="hint">wide, inside a Period</span></div>
+    <div class="tray-card" data-card-type="scene">＋ Scene<span class="hint">inside an Event</span></div>
+    <div class="tray-label" style="margin-top:12px;">Tip</div>
+    <div style="font-size:11px;color:var(--ink-dim);line-height:1.4;">
+      Drag a card in, or click ＋ buttons on the timeline. Click any card to edit it.
+    </div>
+  </aside>
+
+  <main id="timeline-area">
+    <div id="welcome-banner" class="hidden">
+      <span>👋 This is a demo game — open <b>Slots</b> to start fresh, or edit these cards to explore.</span>
+      <button id="dismiss-welcome">Dismiss</button>
+    </div>
+    <div id="timeline-root"></div>
+  </main>
+
+  <aside id="side">
+    <div class="panel" id="focus-panel">
+      <h3>Current Focus <button id="set-focus-btn">Edit</button></h3>
+      <div id="focus-display"></div>
+      <button id="clear-focus-hl" class="ghost" style="font-size:11px;margin-top:8px;">Clear highlight</button>
+    </div>
+
+    <div class="panel">
+      <h3>Palette <span><button id="add-palette-yes">+ Yes</button> <button id="add-palette-no">+ No</button></span></h3>
+      <div class="palette-cols">
+        <div class="palette-list yes"><h4>YES — can include</h4><div id="palette-yes-list"></div></div>
+        <div class="palette-list no"><h4>NO — banned</h4><div id="palette-no-list"></div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Legacies <button id="add-legacy-btn">+ Add</button></h3>
+      <div id="legacies-list"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Players <button id="add-player-btn">+ Add</button></h3>
+      <div id="players-list"></div>
+    </div>
+  </aside>
+</div>
+
+<!-- MOBILE TABBAR -->
+<nav id="tabbar">
+  <button data-sheet="tray">🗂 Tray</button>
+  <button data-sheet="focus">🔎 Focus</button>
+  <button data-sheet="palette">🎨 Palette</button>
+  <button data-sheet="legacy">📜 Legacy</button>
+  <button data-sheet="players">👥 Players</button>
+</nav>
+
+<div id="sheet-backdrop"></div>
+
+<div id="sheet-tray" class="sheet">
+  <div class="sheet-handle"></div>
+  <h3 style="margin-bottom:10px;">Drag cards onto the timeline, or tap + buttons</h3>
+  <div id="sheet-tray-contents" style="display:flex;flex-direction:column;gap:10px;"></div>
+</div>
+<div id="sheet-focus" class="sheet">
+  <div class="sheet-handle"></div>
+  <div id="sheet-focus-contents"></div>
+</div>
+<div id="sheet-palette" class="sheet">
+  <div class="sheet-handle"></div>
+  <div id="sheet-palette-contents"></div>
+</div>
+<div id="sheet-legacy" class="sheet">
+  <div class="sheet-handle"></div>
+  <div id="sheet-legacy-contents"></div>
+</div>
+<div id="sheet-players" class="sheet">
+  <div class="sheet-handle"></div>
+  <div id="sheet-players-contents"></div>
+</div>
+
+<!-- MODAL -->
+<div id="modal">
+  <div class="modal-content" id="modal-content"></div>
+</div>
+
+<!-- PROMPTS POPOVER -->
+<div id="prompts-pop">
+  <div class="tabs">
+    <button class="active" data-prompt-tab="focus">Focus Prompts</button>
+    <button data-prompt-tab="scene">Scene Questions</button>
+  </div>
+  <div id="prompts-list"></div>
+  <button class="ghost" id="close-prompts" style="width:100%;margin-top:8px;">Close</button>
+</div>
+
+<!-- RENDER OVERLAY -->
+<div id="render-overlay"><div>Rendering…</div></div>
+
+<!-- TOASTS -->
+<div id="toast-area"></div>
+
+<!-- Hidden file input for import -->
+<input type="file" id="file-input" accept="application/json" class="hidden" />
+
+<script>
+/* =========================================================================
+   MICROSCOPE — single-file app
+   ========================================================================= */
+(function () {
+  "use strict";
+
+  // -------------------- Constants --------------------
+  const STORAGE_PREFIX = "microscope:v1:";
+  const SLOT_COUNT = 5;
+  const DEFAULT_PLAYER_COLORS = ["#e76f51", "#2a9d8f", "#e9c46a", "#8a6cb3", "#4a9ebd", "#c97a3e"];
+  const FOCUS_PROMPTS = [
+    "The first time the two cultures really met",
+    "The rise of the figure everyone came to fear",
+    "Why the old order finally broke",
+    "The technology that changed everything",
+    "The city that was lost",
+    "The vow that was never kept",
+    "The youth of the last ruler",
+    "A secret only three people ever knew",
+    "The worst winter anyone remembered",
+    "The plague nobody could name",
+    "The artifact that keeps reappearing",
+    "The day the sky changed color",
+    "The war that shouldn't have happened",
+    "The child who would become prophet",
+    "The empire's final banquet",
+    "The philosopher who was wrong",
+    "The betrayal at the heart of the alliance",
+    "The first crossing of the impossible border",
+    "The song that started a revolution",
+    "The ship that never came back"
+  ];
+  const SCENE_QUESTIONS = [
+    "Why did they really choose to stay?",
+    "What did the letter actually say?",
+    "Who struck the first blow?",
+    "What convinced the council to vote yes?",
+    "What did the survivor see in the ruins?",
+    "What was traded for the artifact?",
+    "Why did the commander disobey the order?",
+    "What did the priest confess at the end?",
+    "How did they know the signal was a lie?",
+    "Who warned them, and why?",
+    "What did they leave behind on purpose?",
+    "What was inside the sealed room?",
+    "Why did the healer refuse to help?",
+    "What did the king whisper to his heir?",
+    "Who was watching from the crowd?",
+    "What did the recording capture?",
+    "Why was this the last message?",
+    "What did the map actually mean?",
+    "How did the two of them part?",
+    "What would they have said, with one more minute?"
+  ];
+
+  // -------------------- Utilities --------------------
+  const uid = (prefix) => prefix + "_" + Math.random().toString(36).slice(2, 8);
+  const now = () => new Date().toISOString();
+  const ymd = () => new Date().toISOString().slice(0, 10);
+  const slug = (s) => (s || "microscope").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "microscope";
+  const escapeHtml = (s) => (s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function toast(msg, kind) {
+    const t = document.createElement("div");
+    t.className = "toast" + (kind ? " " + kind : "");
+    t.textContent = msg;
+    document.getElementById("toast-area").appendChild(t);
+    setTimeout(() => t.remove(), 2800);
+  }
+
+  function debounce(fn, ms) {
+    let h;
+    return (...a) => { clearTimeout(h); h = setTimeout(() => fn(...a), ms); };
+  }
+
+  // -------------------- Demo / Default State --------------------
+  function makeDemoState() {
+    const p1 = { id: uid("pl"), name: "Dora", color: DEFAULT_PLAYER_COLORS[0] };
+    const p2 = { id: uid("pl"), name: "Ken",  color: DEFAULT_PLAYER_COLORS[1] };
+    const p3 = { id: uid("pl"), name: "Mira", color: DEFAULT_PLAYER_COLORS[2] };
+    return {
+      version: 1,
+      bigPicture: "Mankind leaves the sick Earth behind and spreads out to the stars.",
+      palette: {
+        yes: [{ id: uid("pa"), text: "Aliens as mystery, not antagonists" }],
+        no:  [{ id: uid("pa"), text: "Faster-than-light communication" }]
+      },
+      legacies: [],
+      players: [p1, p2, p3],
+      round: {
+        number: 1,
+        lensPlayerId: p1.id,
+        phase: "focus",
+        currentFocus: null,
+        focusHistory: []
+      },
+      timeline: {
+        periods: [
+          {
+            id: uid("pe"),
+            name: "MANKIND MAKES NEW LIFE AMONG THE STARS",
+            description: "Earth is dying but humanity unites, pooling every resource to reach for new homes among the stars. A time of desperate hope.",
+            tone: "light",
+            bookend: "start",
+            focusedInRound: null,
+            events: [
+              {
+                id: uid("ev"),
+                name: "Survey ship Meadowlark discovers the Dyson Sphere",
+                description: "A deep-range survey crew finds an impossible structure orbiting a dim red star.",
+                tone: "light",
+                focusedInRound: null,
+                scenes: []
+              }
+            ]
+          },
+          {
+            id: uid("pe"),
+            name: "UNIFIERS CONQUER MULTIPLE STAR SYSTEMS",
+            description: "A rising movement argues the scattered colonies must be brought back under one rule. It is not gentle.",
+            tone: "dark",
+            bookend: null,
+            focusedInRound: null,
+            events: [
+              {
+                id: uid("ev"),
+                name: "Solar flares destroy human settlements",
+                description: "The star of Veilholm erupts; three seedling colonies are lost.",
+                tone: "dark",
+                focusedInRound: null,
+                scenes: []
+              }
+            ]
+          },
+          {
+            id: uid("pe"),
+            name: "HUMANITY STAGNATES, ISOLATED AND ALONE",
+            description: "Without FTL to bind them, the branches of humanity drift — each alone in its own sky.",
+            tone: "dark",
+            bookend: "end",
+            focusedInRound: null,
+            events: []
+          }
+        ]
+      }
+    };
+  }
+
+  function emptyState() {
+    return {
+      version: 1,
+      bigPicture: "",
+      palette: { yes: [], no: [] },
+      legacies: [],
+      players: [],
+      round: { number: 1, lensPlayerId: null, phase: "focus", currentFocus: null, focusHistory: [] },
+      timeline: {
+        periods: [
+          { id: uid("pe"), name: "START", description: "", tone: "light", bookend: "start", focusedInRound: null, events: [] },
+          { id: uid("pe"), name: "END",   description: "", tone: "dark",  bookend: "end",   focusedInRound: null, events: [] }
+        ]
+      }
+    };
+  }
+
+  // -------------------- State & Persistence --------------------
+  let state;
+  let activeSlot = 1;
+  const ui = { zoom: "detail", activeSheet: null, touch: false };
+
+  const slotKey = (i) => STORAGE_PREFIX + "slot:" + i;
+  const metaKey = () => STORAGE_PREFIX + "meta";
+  const activeKey = () => STORAGE_PREFIX + "activeSlot";
+
+  function loadSlot(i) {
+    const raw = localStorage.getItem(slotKey(i));
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch { return null; }
+  }
+  function saveSlot(i, label) {
+    const existing = getSlotMeta(i);
+    const payload = {
+      label: label || (existing && existing.label) || ("Slot " + i),
+      savedAt: now(),
+      state
+    };
+    localStorage.setItem(slotKey(i), JSON.stringify(payload));
+  }
+  function getSlotMeta(i) {
+    const d = loadSlot(i);
+    if (!d) return null;
+    return { label: d.label, savedAt: d.savedAt };
+  }
+  function clearSlot(i) { localStorage.removeItem(slotKey(i)); }
+
+  const autosave = debounce(() => {
+    try { saveSlot(activeSlot); } catch (e) { console.error(e); }
+  }, 300);
+
+  function boot() {
+    const metaRaw = localStorage.getItem(metaKey());
+    const firstRun = !metaRaw;
+    const savedActive = parseInt(localStorage.getItem(activeKey()) || "1", 10);
+    activeSlot = savedActive >= 1 && savedActive <= SLOT_COUNT ? savedActive : 1;
+
+    const slotData = loadSlot(activeSlot);
+    if (slotData && slotData.state) {
+      state = slotData.state;
+    } else if (firstRun) {
+      state = makeDemoState();
+      saveSlot(1, "Demo: Mankind in the Stars");
+      document.getElementById("welcome-banner").classList.remove("hidden");
+    } else {
+      state = emptyState();
+    }
+
+    if (firstRun) {
+      localStorage.setItem(metaKey(), JSON.stringify({ firstRun: false, since: now() }));
+    }
+    localStorage.setItem(activeKey(), String(activeSlot));
+
+    ui.touch = matchMedia("(pointer: coarse)").matches;
+    if (ui.touch) document.body.classList.add("is-touch");
+
+    renderAll();
+    wireEvents();
+  }
+
+  // -------------------- Lookups / Mutations --------------------
+  function findPeriod(id) { return state.timeline.periods.find((p) => p.id === id); }
+  function findEventCtx(id) {
+    for (const p of state.timeline.periods) {
+      const e = p.events.find((ev) => ev.id === id);
+      if (e) return { period: p, event: e };
+    }
+    return null;
+  }
+  function findSceneCtx(id) {
+    for (const p of state.timeline.periods) {
+      for (const ev of p.events) {
+        const sc = ev.scenes.find((s) => s.id === id);
+        if (sc) return { period: p, event: ev, scene: sc };
+      }
+    }
+    return null;
+  }
+  function findPlayer(id) { return state.players.find((p) => p.id === id); }
+
+  function makeBlankNode(type) {
+    if (type === "period") return { id: uid("pe"), name: "New Period", description: "", tone: "light", bookend: null, focusedInRound: roundOrNull(), events: [] };
+    if (type === "event")  return { id: uid("ev"), name: "New Event",  description: "", tone: "light", focusedInRound: roundOrNull(), scenes: [] };
+    if (type === "scene")  return { id: uid("sc"), question: "New Scene question…", setting: "", answer: "", tone: "light", focusedInRound: roundOrNull() };
+  }
+
+  function roundOrNull() {
+    return state.round && state.round.currentFocus ? state.round.number : null;
+  }
+
+  function insertPeriodAt(node, index) {
+    const periods = state.timeline.periods;
+    const minIdx = 1;
+    const maxIdx = periods.length - 1;
+    const clamped = Math.max(minIdx, Math.min(maxIdx, index));
+    periods.splice(clamped, 0, node);
+  }
+  function insertEventAt(periodId, node, index) {
+    const period = findPeriod(periodId);
+    if (!period) return;
+    const clamped = Math.max(0, Math.min(period.events.length, index));
+    period.events.splice(clamped, 0, node);
+  }
+  function insertSceneAt(eventId, node, index) {
+    const ctx = findEventCtx(eventId);
+    if (!ctx) return;
+    const clamped = Math.max(0, Math.min(ctx.event.scenes.length, index));
+    ctx.event.scenes.splice(clamped, 0, node);
+  }
+
+  function deletePeriod(id) {
+    const idx = state.timeline.periods.findIndex((p) => p.id === id);
+    if (idx === -1) return;
+    if (state.timeline.periods[idx].bookend) { toast("Bookends can't be deleted", "err"); return; }
+    state.timeline.periods.splice(idx, 1);
+  }
+  function deleteEvent(id) {
+    for (const p of state.timeline.periods) {
+      const i = p.events.findIndex((e) => e.id === id);
+      if (i !== -1) { p.events.splice(i, 1); return; }
+    }
+  }
+  function deleteScene(id) {
+    for (const p of state.timeline.periods) {
+      for (const e of p.events) {
+        const i = e.scenes.findIndex((s) => s.id === id);
+        if (i !== -1) { e.scenes.splice(i, 1); return; }
+      }
+    }
+  }
+
+  function ensureBookends() {
+    const ps = state.timeline.periods;
+    if (ps.length < 2) {
+      ps.unshift({ id: uid("pe"), name: "START", description: "", tone: "light", bookend: "start", focusedInRound: null, events: [] });
+      ps.push({ id: uid("pe"), name: "END", description: "", tone: "dark", bookend: "end", focusedInRound: null, events: [] });
+    }
+    ps[0].bookend = "start";
+    ps[ps.length - 1].bookend = "end";
+    for (let i = 1; i < ps.length - 1; i++) ps[i].bookend = null;
+  }
+
+  function markFocused(node) {
+    if (state.round.currentFocus) {
+      node.focusedInRound = state.round.number;
+    }
+  }
+
+  // -------------------- Rendering --------------------
+  function renderAll() {
+    ensureBookends();
+    renderHeader();
+    renderTimeline();
+    renderSidePanel();
+    renderMobileSheets();
+    initSortables();
+  }
+
+  function renderHeader() {
+    document.getElementById("big-picture-text").textContent = state.bigPicture || "Click to set Big Picture…";
+    document.getElementById("round-num").textContent = state.round.number;
+
+    const lensSel = document.getElementById("lens-select");
+    lensSel.innerHTML = state.players.length
+      ? state.players.map((p) => `<option value="${p.id}"${p.id === state.round.lensPlayerId ? " selected" : ""}>${escapeHtml(p.name)}</option>`).join("")
+      : `<option value="">(no players)</option>`;
+
+    document.querySelectorAll(".phase-step").forEach((el) => {
+      el.classList.toggle("active", el.dataset.phase === state.round.phase);
+    });
+  }
+
+  function renderTimeline() {
+    const root = document.getElementById("timeline-root");
+    const currentRound = state.round.number;
+    const parts = [];
+
+    state.timeline.periods.forEach((p, idx) => {
+      if (idx > 0) {
+        parts.push(`<div class="insert-slot no-drag" data-insert-period-at="${idx}" title="Insert Period here"><div class="plus">+</div></div>`);
+      }
+      const bookendTag = p.bookend === "start" ? `<div class="bookend-tag">◀ START</div>` :
+                        p.bookend === "end"    ? `<div class="bookend-tag">END ▶</div>` : "";
+      const focusedCls = p.focusedInRound === currentRound ? " focused" : "";
+      const bookendCls = p.bookend ? " bookend" : "";
+      const eventsHtml = p.events.map(renderEventCard).join("");
+      const eventsAddBtn = `<button class="add-btn no-drag" data-action="add-event" data-period-id="${p.id}">＋ Event</button>`;
+
+      parts.push(`
+        <div class="period-column" data-period-id="${p.id}">
+          <div class="card card--period tone-${p.tone}${focusedCls}${bookendCls}" data-card-id="${p.id}" data-card-type="period">
+            <div class="card-header">
+              <span class="tone-dot tone-dot--${p.tone}" title="${p.tone}"></span>
+              <span class="period-title title">${escapeHtml(p.name)}</span>
+              <span class="card-actions">
+                <button class="no-drag" data-action="edit" data-card-id="${p.id}" data-kind="period">✎</button>
+                ${!p.bookend ? `<button class="no-drag" data-action="delete" data-card-id="${p.id}" data-kind="period">✕</button>` : ""}
+              </span>
+            </div>
+            <div class="period-desc">${escapeHtml(p.description)}</div>
+            ${bookendTag}
+          </div>
+          <div class="events-list" data-parent-id="${p.id}">${eventsHtml}</div>
+          ${eventsAddBtn}
+        </div>
+      `);
+    });
+
+    root.innerHTML = parts.join("");
+  }
+
+  function renderEventCard(e) {
+    const currentRound = state.round.number;
+    const focusedCls = e.focusedInRound === currentRound ? " focused" : "";
+    const scenes = e.scenes.map(renderSceneCard).join("");
+    const addScene = `<button class="add-btn no-drag" data-action="add-scene" data-event-id="${e.id}">＋ Scene</button>`;
+    return `
+      <div class="card card--event tone-${e.tone}${focusedCls}" data-card-id="${e.id}" data-card-type="event">
+        <div class="card-header">
+          <span class="tone-dot tone-dot--${e.tone}"></span>
+          <span class="event-title title">${escapeHtml(e.name)}</span>
+          <span class="card-actions">
+            <button class="no-drag" data-action="edit" data-card-id="${e.id}" data-kind="event">✎</button>
+            <button class="no-drag" data-action="delete" data-card-id="${e.id}" data-kind="event">✕</button>
+          </span>
+        </div>
+        ${e.description ? `<div class="event-desc">${escapeHtml(e.description)}</div>` : ""}
+        <div class="scenes-list" data-parent-id="${e.id}">${scenes}</div>
+        ${addScene}
+      </div>`;
+  }
+
+  function renderSceneCard(s) {
+    const currentRound = state.round.number;
+    const focusedCls = s.focusedInRound === currentRound ? " focused" : "";
+    const body = [
+      s.setting ? `<div class="scene-body"><b>Setting:</b> ${escapeHtml(s.setting)}</div>` : "",
+      s.answer  ? `<div class="scene-body"><b>Answer:</b> ${escapeHtml(s.answer)}</div>` : ""
+    ].join("");
+    return `
+      <div class="card card--scene tone-${s.tone}${focusedCls}" data-card-id="${s.id}" data-card-type="scene">
+        <div class="card-header">
+          <span class="tone-dot tone-dot--${s.tone}"></span>
+          <span class="scene-q title">${escapeHtml(s.question)}</span>
+          <span class="card-actions">
+            <button class="no-drag" data-action="edit" data-card-id="${s.id}" data-kind="scene">✎</button>
+            <button class="no-drag" data-action="delete" data-card-id="${s.id}" data-kind="scene">✕</button>
+          </span>
+        </div>
+        ${body}
+      </div>`;
+  }
+
+  function renderSidePanel() {
+    const focus = state.round.currentFocus;
+    const fd = document.getElementById("focus-display");
+    if (focus && focus.text) {
+      const by = findPlayer(focus.chosenByPlayerId);
+      fd.innerHTML = `
+        <div class="focus-text">"${escapeHtml(focus.text)}"</div>
+        <div class="focus-meta">Chosen by ${escapeHtml(by ? by.name : "—")} · Round ${focus.startedAtRound}</div>`;
+    } else {
+      fd.innerHTML = `<div class="focus-empty">No Focus set. Click Edit to declare one.</div>`;
+    }
+
+    document.getElementById("palette-yes-list").innerHTML = state.palette.yes
+      .map((it) => `<div class="palette-item"><span>${escapeHtml(it.text)}</span><span class="x" data-palette-del="yes" data-id="${it.id}">✕</span></div>`).join("") || `<div style="font-size:11px;color:var(--ink-dim);">—</div>`;
+    document.getElementById("palette-no-list").innerHTML = state.palette.no
+      .map((it) => `<div class="palette-item"><span>${escapeHtml(it.text)}</span><span class="x" data-palette-del="no" data-id="${it.id}">✕</span></div>`).join("") || `<div style="font-size:11px;color:var(--ink-dim);">—</div>`;
+
+    document.getElementById("legacies-list").innerHTML = state.legacies.length
+      ? state.legacies.map((l) => {
+          const owner = findPlayer(l.ownerPlayerId);
+          const ownerName = owner ? owner.name : "—";
+          const swatch = owner ? `<span class="player-swatch" style="background:${owner.color}"></span>` : "";
+          return `<div class="legacy-item">${swatch}<span>${escapeHtml(l.text)}</span><span class="legacy-owner">${escapeHtml(ownerName)}</span><span class="x" data-legacy-del="${l.id}">✕</span></div>`;
+        }).join("")
+      : `<div style="font-size:11px;color:var(--ink-dim);">No legacies yet. Claim one after a Focus.</div>`;
+
+    document.getElementById("players-list").innerHTML = state.players.length
+      ? state.players.map((p) => {
+          const isLens = p.id === state.round.lensPlayerId;
+          return `<div class="player-item${isLens ? " lens" : ""}">
+            <span class="player-swatch" style="background:${p.color}"></span>
+            <span>${escapeHtml(p.name)}</span>
+            <span class="x" data-player-del="${p.id}">✕</span>
+          </div>`;
+        }).join("")
+      : `<div style="font-size:11px;color:var(--ink-dim);">No players yet. Add some.</div>`;
+  }
+
+  function renderMobileSheets() {
+    document.getElementById("sheet-tray-contents").innerHTML = `
+      <div class="tray-card" data-card-type="period">＋ Period<span class="hint">tall card, a chunk of time</span></div>
+      <div class="tray-card" data-card-type="event">＋ Event<span class="hint">wide, inside a Period</span></div>
+      <div class="tray-card" data-card-type="scene">＋ Scene<span class="hint">inside an Event</span></div>
+      <p style="color:var(--ink-dim);font-size:12px;margin-top:10px;">Long-press a card and drag it onto the timeline — or just tap the ＋ buttons on each period/event.</p>
+    `;
+
+    const f = state.round.currentFocus;
+    document.getElementById("sheet-focus-contents").innerHTML = `
+      <h3>Current Focus</h3>
+      <div style="margin:10px 0 12px;">${f && f.text ? `<div class="focus-text">"${escapeHtml(f.text)}"</div>` : `<div class="focus-empty">None</div>`}</div>
+      <button class="primary" id="sheet-set-focus">Set / Change Focus</button>
+      <button class="ghost" id="sheet-clear-hl" style="margin-top:8px;">Clear highlight</button>
+      <h3 style="margin-top:14px;">Round</h3>
+      <div style="font-size:13px;margin:6px 0;">Round ${state.round.number} · Phase: ${state.round.phase}</div>
+      <button class="primary" id="sheet-next-phase">Next phase ▶</button>
+    `;
+
+    document.getElementById("sheet-palette-contents").innerHTML = `
+      <h3>Palette</h3>
+      <div style="display:flex;gap:8px;margin:8px 0;">
+        <button id="sheet-add-yes">+ Yes</button>
+        <button id="sheet-add-no">+ No</button>
+      </div>
+      <h4 style="color:var(--ok);margin-top:10px;">YES — can include</h4>
+      <div>${state.palette.yes.map((it) => `<div class="palette-item"><span>${escapeHtml(it.text)}</span><span class="x" data-palette-del="yes" data-id="${it.id}">✕</span></div>`).join("") || "<small>—</small>"}</div>
+      <h4 style="color:var(--danger);margin-top:10px;">NO — banned</h4>
+      <div>${state.palette.no.map((it) => `<div class="palette-item"><span>${escapeHtml(it.text)}</span><span class="x" data-palette-del="no" data-id="${it.id}">✕</span></div>`).join("") || "<small>—</small>"}</div>
+    `;
+
+    document.getElementById("sheet-legacy-contents").innerHTML = `
+      <h3>Legacies</h3>
+      <button id="sheet-add-legacy" class="primary" style="margin:8px 0;">+ Add Legacy</button>
+      <div>${state.legacies.map((l) => {
+        const o = findPlayer(l.ownerPlayerId);
+        return `<div class="legacy-item">${o ? `<span class="player-swatch" style="background:${o.color}"></span>` : ""}<span>${escapeHtml(l.text)}</span><span class="legacy-owner">${escapeHtml(o ? o.name : "—")}</span><span class="x" data-legacy-del="${l.id}">✕</span></div>`;
+      }).join("") || "<small>—</small>"}</div>
+    `;
+
+    document.getElementById("sheet-players-contents").innerHTML = `
+      <h3>Players</h3>
+      <button id="sheet-add-player" class="primary" style="margin:8px 0;">+ Add Player</button>
+      <div>${state.players.map((p) => `<div class="player-item${p.id === state.round.lensPlayerId ? " lens" : ""}">
+        <span class="player-swatch" style="background:${p.color}"></span>
+        <span>${escapeHtml(p.name)}</span>
+        <span class="x" data-player-del="${p.id}">✕</span>
+      </div>`).join("") || "<small>—</small>"}</div>
+    `;
+  }
+
+  // -------------------- SortableJS Setup --------------------
+  let sortableInstances = [];
+  function destroySortables() { sortableInstances.forEach((s) => { try { s.destroy(); } catch {} }); sortableInstances = []; }
+
+  const sharedOpts = {
+    animation: 150,
+    ghostClass: "drag-ghost",
+    chosenClass: "drag-chosen",
+    dragClass: "drag-drag",
+    delayOnTouchOnly: true,
+    delay: 120,
+    fallbackOnBody: true,
+    fallbackTolerance: 5,
+    filter: ".no-drag",
+    preventOnFilter: false,
+    touchStartThreshold: 5
+  };
+
+  function initSortables() {
+    destroySortables();
+
+    document.querySelectorAll("#tray, #sheet-tray-contents").forEach((el) => {
+      sortableInstances.push(new Sortable(el, {
+        ...sharedOpts,
+        group: { name: "cards-from-tray", pull: "clone", put: false },
+        sort: false,
+        draggable: ".tray-card"
+      }));
+    });
+
+    const timelineRoot = document.getElementById("timeline-root");
+    sortableInstances.push(new Sortable(timelineRoot, {
+      ...sharedOpts,
+      group: { name: "periods", put: ["cards-from-tray"] },
+      draggable: ".period-column",
+      direction: "horizontal",
+      onAdd: handleAddFromTray,
+      onEnd: handlePeriodReorder
+    }));
+
+    document.querySelectorAll(".events-list").forEach((el) => {
+      sortableInstances.push(new Sortable(el, {
+        ...sharedOpts,
+        group: { name: "events", put: ["cards-from-tray", "events"] },
+        draggable: ".card--event",
+        onAdd: handleAddFromTray,
+        onEnd: handleEventMove
+      }));
+    });
+
+    document.querySelectorAll(".scenes-list").forEach((el) => {
+      sortableInstances.push(new Sortable(el, {
+        ...sharedOpts,
+        group: { name: "scenes", put: ["cards-from-tray", "scenes"] },
+        draggable: ".card--scene",
+        onAdd: handleAddFromTray,
+        onEnd: handleSceneMove
+      }));
+    });
+  }
+
+  function handleAddFromTray(evt) {
+    const fromTray = evt.item.classList.contains("tray-card");
+    if (!fromTray) return;
+
+    const type = evt.item.dataset.cardType;
+    const newIndex = evt.newIndex;
+    evt.item.remove();
+
+    const node = makeBlankNode(type);
+
+    if (type === "period") {
+      insertPeriodAt(node, newIndex);
+      markFocused(node);
+      autosave();
+      renderAll();
+      openModal("period", node.id, { isNew: true });
+    } else if (type === "event") {
+      const parentId = evt.to.dataset.parentId;
+      if (!parentId) { toast("Drop an Event inside a Period", "err"); return; }
+      insertEventAt(parentId, node, newIndex);
+      markFocused(node);
+      autosave();
+      renderAll();
+      openModal("event", node.id, { isNew: true });
+    } else if (type === "scene") {
+      const parentId = evt.to.dataset.parentId;
+      if (!parentId) { toast("Drop a Scene inside an Event", "err"); return; }
+      insertSceneAt(parentId, node, newIndex);
+      markFocused(node);
+      autosave();
+      renderAll();
+      openModal("scene", node.id, { isNew: true });
+    }
+  }
+
+  function handlePeriodReorder(evt) {
+    if (evt.item.classList.contains("tray-card")) return;
+
+    const periods = state.timeline.periods;
+    const fromIdx = evt.oldIndex;
+    const toIdx = evt.newIndex;
+    if (fromIdx === toIdx) return;
+
+    const last = periods.length - 1;
+    if (fromIdx === 0 || fromIdx === last || toIdx === 0 || toIdx === last) {
+      toast("Bookends stay at the ends", "err");
+      renderAll();
+      return;
+    }
+    const [moved] = periods.splice(fromIdx, 1);
+    periods.splice(toIdx, 0, moved);
+    ensureBookends();
+    autosave();
+    renderAll();
+  }
+
+  function handleEventMove(evt) {
+    if (evt.item.classList.contains("tray-card")) return;
+    if (evt.from === evt.to && evt.oldIndex === evt.newIndex) return;
+
+    const eventId = evt.item.dataset.cardId;
+    const fromParent = evt.from.dataset.parentId;
+    const toParent = evt.to.dataset.parentId;
+    if (!eventId || !fromParent || !toParent) return;
+
+    const fromPeriod = findPeriod(fromParent);
+    const toPeriod = findPeriod(toParent);
+    if (!fromPeriod || !toPeriod) return;
+
+    const fromIdx = fromPeriod.events.findIndex((e) => e.id === eventId);
+    if (fromIdx === -1) return;
+    const [moved] = fromPeriod.events.splice(fromIdx, 1);
+    const newIdx = Math.max(0, Math.min(toPeriod.events.length, evt.newIndex));
+    toPeriod.events.splice(newIdx, 0, moved);
+    autosave();
+    renderAll();
+  }
+
+  function handleSceneMove(evt) {
+    if (evt.item.classList.contains("tray-card")) return;
+    if (evt.from === evt.to && evt.oldIndex === evt.newIndex) return;
+
+    const sceneId = evt.item.dataset.cardId;
+    const fromParent = evt.from.dataset.parentId;
+    const toParent = evt.to.dataset.parentId;
+    if (!sceneId || !fromParent || !toParent) return;
+
+    const fromCtx = findEventCtx(fromParent);
+    const toCtx = findEventCtx(toParent);
+    if (!fromCtx || !toCtx) return;
+
+    const fromIdx = fromCtx.event.scenes.findIndex((s) => s.id === sceneId);
+    if (fromIdx === -1) return;
+    const [moved] = fromCtx.event.scenes.splice(fromIdx, 1);
+    const newIdx = Math.max(0, Math.min(toCtx.event.scenes.length, evt.newIndex));
+    toCtx.event.scenes.splice(newIdx, 0, moved);
+    autosave();
+    renderAll();
+  }
+
+  // -------------------- Modal --------------------
+  function openModal(kind, idOrNew, opts) {
+    opts = opts || {};
+    const modal = document.getElementById("modal");
+    const content = document.getElementById("modal-content");
+    let html = "";
+
+    if (kind === "period") {
+      const p = findPeriod(idOrNew);
+      if (!p) return;
+      html = periodForm(p);
+    } else if (kind === "event") {
+      const ctx = findEventCtx(idOrNew);
+      if (!ctx) return;
+      html = eventForm(ctx.event, ctx.period);
+    } else if (kind === "scene") {
+      const ctx = findSceneCtx(idOrNew);
+      if (!ctx) return;
+      html = sceneForm(ctx.scene, ctx.event);
+    } else if (kind === "big-picture") {
+      html = bigPictureForm();
+    } else if (kind === "focus") {
+      html = focusForm();
+    } else if (kind === "palette-add") {
+      html = paletteAddForm(opts.side);
+    } else if (kind === "legacy-add") {
+      html = legacyAddForm();
+    } else if (kind === "player-add") {
+      html = playerAddForm();
+    } else if (kind === "slots") {
+      html = slotsForm();
+    }
+    content.innerHTML = html;
+    content.dataset.kind = kind;
+    content.dataset.id = (typeof idOrNew === "string") ? idOrNew : "";
+    content.dataset.isNew = opts.isNew ? "1" : "";
+    modal.classList.add("open");
+
+    setTimeout(() => {
+      const first = content.querySelector("input[type=text], textarea");
+      if (first) first.focus();
+    }, 50);
+  }
+
+  function closeModal(opts) {
+    opts = opts || {};
+    const content = document.getElementById("modal-content");
+    const kind = content.dataset.kind;
+    const id = content.dataset.id;
+    const isNew = content.dataset.isNew === "1";
+
+    if (opts.cancel && isNew && ["period", "event", "scene"].includes(kind)) {
+      if (kind === "period") deletePeriod(id);
+      if (kind === "event")  deleteEvent(id);
+      if (kind === "scene")  deleteScene(id);
+      renderAll();
+    }
+    document.getElementById("modal").classList.remove("open");
+    content.dataset.kind = "";
+    content.dataset.id = "";
+    content.dataset.isNew = "";
+  }
+
+  function toneRadioHtml(value) {
+    return `<div class="tone-radio">
+      <label class="${value === "light" ? "selected" : ""}"><input type="radio" name="tone" value="light" ${value === "light" ? "checked" : ""}>
+        <span class="tone-dot tone-dot--light"></span> Light</label>
+      <label class="${value === "dark" ? "selected" : ""}"><input type="radio" name="tone" value="dark" ${value === "dark" ? "checked" : ""}>
+        <span class="tone-dot tone-dot--dark"></span> Dark</label>
+    </div>`;
+  }
+
+  function periodForm(p) {
+    const bookendTag = p.bookend === "start" ? "(START bookend)" : p.bookend === "end" ? "(END bookend)" : "";
+    return `
+      <div class="modal-header"><h2>${p.bookend ? "Edit Bookend Period" : "Edit Period"}</h2>
+        <small>${bookendTag}</small></div>
+      <label>Name</label>
+      <input type="text" id="f-name" value="${escapeHtml(p.name)}">
+      <label>Description</label>
+      <textarea id="f-description">${escapeHtml(p.description)}</textarea>
+      <label>Tone</label>
+      ${toneRadioHtml(p.tone)}
+      <div class="modal-actions">
+        ${p.bookend ? "" : `<button class="danger" data-modal-act="delete">Delete</button>`}
+        <div class="spacer"></div>
+        <button class="ghost" data-modal-act="cancel">Cancel</button>
+        <button class="primary" data-modal-act="save">Save</button>
+      </div>`;
+  }
+
+  function eventForm(e, parent) {
+    const periodOptions = state.timeline.periods.map((p) => `<option value="${p.id}"${p.id === parent.id ? " selected" : ""}>${escapeHtml(p.name)}</option>`).join("");
+    return `
+      <div class="modal-header"><h2>Edit Event</h2></div>
+      <label>Name</label>
+      <input type="text" id="f-name" value="${escapeHtml(e.name)}">
+      <label>Description (include the outcome)</label>
+      <textarea id="f-description">${escapeHtml(e.description)}</textarea>
+      <label>Tone</label>
+      ${toneRadioHtml(e.tone)}
+      <label>Inside Period</label>
+      <select id="f-parent">${periodOptions}</select>
+      <div class="modal-actions">
+        <button class="danger" data-modal-act="delete">Delete</button>
+        <div class="spacer"></div>
+        <button class="ghost" data-modal-act="cancel">Cancel</button>
+        <button class="primary" data-modal-act="save">Save</button>
+      </div>`;
+  }
+
+  function sceneForm(s, parentEvent) {
+    const allEvents = [];
+    state.timeline.periods.forEach((p) => p.events.forEach((e) => allEvents.push({ e, p })));
+    const opts = allEvents.map(({ e, p }) => `<option value="${e.id}"${e.id === parentEvent.id ? " selected" : ""}>${escapeHtml(e.name)} — in ${escapeHtml(p.name)}</option>`).join("");
+    return `
+      <div class="modal-header"><h2>Edit Scene</h2></div>
+      <label>Question (required) <button class="ghost" type="button" id="scene-question-idea" style="float:right;font-size:11px;padding:2px 6px;">💡 Idea</button></label>
+      <textarea id="f-question">${escapeHtml(s.question)}</textarea>
+      <label>Setting / Stage</label>
+      <input type="text" id="f-setting" value="${escapeHtml(s.setting || "")}">
+      <label>Answer (fill in after play)</label>
+      <textarea id="f-answer">${escapeHtml(s.answer || "")}</textarea>
+      <label>Tone</label>
+      ${toneRadioHtml(s.tone)}
+      <label>Inside Event</label>
+      <select id="f-parent">${opts}</select>
+      <div class="modal-actions">
+        <button class="danger" data-modal-act="delete">Delete</button>
+        <div class="spacer"></div>
+        <button class="ghost" data-modal-act="cancel">Cancel</button>
+        <button class="primary" data-modal-act="save">Save</button>
+      </div>`;
+  }
+
+  function bigPictureForm() {
+    return `
+      <div class="modal-header"><h2>Big Picture</h2></div>
+      <small>One sentence summarizing the entire history.</small>
+      <textarea id="f-big-picture" style="margin-top:8px;">${escapeHtml(state.bigPicture || "")}</textarea>
+      <div class="modal-actions">
+        <button class="ghost" data-modal-act="cancel">Cancel</button>
+        <button class="primary" data-modal-act="save">Save</button>
+      </div>`;
+  }
+
+  function focusForm() {
+    const f = state.round.currentFocus;
+    const lensOptions = state.players.map((p) => `<option value="${p.id}"${(f && p.id === f.chosenByPlayerId) || (!f && p.id === state.round.lensPlayerId) ? " selected" : ""}>${escapeHtml(p.name)}</option>`).join("");
+    return `
+      <div class="modal-header"><h2>Current Focus</h2></div>
+      <label>Focus (what are we exploring this round?)
+        <button class="ghost" type="button" id="focus-idea" style="float:right;font-size:11px;padding:2px 6px;">💡 Idea</button>
+      </label>
+      <input type="text" id="f-focus-text" value="${escapeHtml(f ? f.text : "")}" placeholder="e.g., The rise of the Unifiers">
+      <label>Chosen by (Lens)</label>
+      <select id="f-focus-by">${lensOptions || "<option value=''>—</option>"}</select>
+      <div class="modal-actions">
+        ${f ? `<button class="danger" data-modal-act="clear-focus">Clear Focus</button>` : ""}
+        <div class="spacer"></div>
+        <button class="ghost" data-modal-act="cancel">Cancel</button>
+        <button class="primary" data-modal-act="save">Save</button>
+      </div>`;
+  }
+
+  function paletteAddForm(side) {
+    return `
+      <div class="modal-header"><h2>Add to Palette (${side.toUpperCase()})</h2></div>
+      <small>${side === "yes" ? "Things permitted — even if unexpected." : "Things banned from this history."}</small>
+      <label>Entry</label>
+      <input type="text" id="f-palette-text" placeholder="e.g., Intelligent swords">
+      <input type="hidden" id="f-palette-side" value="${side}">
+      <div class="modal-actions">
+        <button class="ghost" data-modal-act="cancel">Cancel</button>
+        <button class="primary" data-modal-act="save">Add</button>
+      </div>`;
+  }
+
+  function legacyAddForm() {
+    const opts = state.players.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
+    return `
+      <div class="modal-header"><h2>Add Legacy</h2></div>
+      <small>A specific thing from history — a bloodline, artifact, organization, etc.</small>
+      <label>Legacy</label>
+      <input type="text" id="f-legacy-text" placeholder="e.g., The Meadowlark crew's log">
+      <label>Owner (player)</label>
+      <select id="f-legacy-owner">${opts || "<option value=''>—</option>"}</select>
+      <div class="modal-actions">
+        <button class="ghost" data-modal-act="cancel">Cancel</button>
+        <button class="primary" data-modal-act="save">Add</button>
+      </div>`;
+  }
+
+  function playerAddForm() {
+    return `
+      <div class="modal-header"><h2>Add Player</h2></div>
+      <label>Name</label>
+      <input type="text" id="f-player-name">
+      <div class="modal-actions">
+        <button class="ghost" data-modal-act="cancel">Cancel</button>
+        <button class="primary" data-modal-act="save">Add</button>
+      </div>`;
+  }
+
+  function slotsForm() {
+    const rows = [];
+    for (let i = 1; i <= SLOT_COUNT; i++) {
+      const m = getSlotMeta(i);
+      const active = i === activeSlot ? " active" : "";
+      if (m) {
+        rows.push(`<div class="slot-row${active}">
+          <div class="slot-label">
+            <div><b>Slot ${i}</b> — ${escapeHtml(m.label)}</div>
+            <div class="slot-meta">Saved ${new Date(m.savedAt).toLocaleString()}</div>
+          </div>
+          <button data-slot-act="load" data-slot="${i}">Load</button>
+          <button data-slot-act="overwrite" data-slot="${i}">Save</button>
+          <button data-slot-act="rename" data-slot="${i}">Rename</button>
+          <button class="danger" data-slot-act="clear" data-slot="${i}">Clear</button>
+        </div>`);
+      } else {
+        rows.push(`<div class="slot-row${active}">
+          <div class="slot-label">
+            <div><b>Slot ${i}</b> — <i style="color:var(--ink-dim);">empty</i></div>
+          </div>
+          <button class="primary" data-slot-act="save-new" data-slot="${i}">Save here</button>
+        </div>`);
+      }
+    }
+    return `
+      <div class="modal-header"><h2>Save Slots</h2></div>
+      <small>Active slot is saved automatically. Slot ${activeSlot} is currently active.</small>
+      <div style="margin-top:10px;">${rows.join("")}</div>
+      <div class="modal-actions">
+        <div class="spacer"></div>
+        <button class="primary" data-modal-act="cancel">Close</button>
+      </div>`;
+  }
+
+  function applyModalSave() {
+    const content = document.getElementById("modal-content");
+    const kind = content.dataset.kind;
+    const id = content.dataset.id;
+
+    if (kind === "period") {
+      const p = findPeriod(id);
+      if (!p) return;
+      p.name = document.getElementById("f-name").value.trim() || "Untitled Period";
+      p.description = document.getElementById("f-description").value.trim();
+      p.tone = getRadio("tone");
+      markFocused(p);
+    } else if (kind === "event") {
+      const ctx = findEventCtx(id);
+      if (!ctx) return;
+      ctx.event.name = document.getElementById("f-name").value.trim() || "Untitled Event";
+      ctx.event.description = document.getElementById("f-description").value.trim();
+      ctx.event.tone = getRadio("tone");
+      markFocused(ctx.event);
+      const newParent = document.getElementById("f-parent").value;
+      if (newParent && newParent !== ctx.period.id) {
+        const idx = ctx.period.events.findIndex((e) => e.id === ctx.event.id);
+        if (idx !== -1) ctx.period.events.splice(idx, 1);
+        const target = findPeriod(newParent);
+        if (target) target.events.push(ctx.event);
+      }
+    } else if (kind === "scene") {
+      const ctx = findSceneCtx(id);
+      if (!ctx) return;
+      ctx.scene.question = document.getElementById("f-question").value.trim() || "Untitled Scene";
+      ctx.scene.setting = document.getElementById("f-setting").value.trim();
+      ctx.scene.answer = document.getElementById("f-answer").value.trim();
+      ctx.scene.tone = getRadio("tone");
+      markFocused(ctx.scene);
+      const newParent = document.getElementById("f-parent").value;
+      if (newParent && newParent !== ctx.event.id) {
+        const idx = ctx.event.scenes.findIndex((s) => s.id === ctx.scene.id);
+        if (idx !== -1) ctx.event.scenes.splice(idx, 1);
+        const targetCtx = findEventCtx(newParent);
+        if (targetCtx) targetCtx.event.scenes.push(ctx.scene);
+      }
+    } else if (kind === "big-picture") {
+      state.bigPicture = document.getElementById("f-big-picture").value.trim();
+    } else if (kind === "focus") {
+      const text = document.getElementById("f-focus-text").value.trim();
+      const by = document.getElementById("f-focus-by").value;
+      if (!text) { toast("Focus text can't be empty", "err"); return; }
+      state.round.currentFocus = { text, chosenByPlayerId: by, startedAtRound: state.round.number };
+    } else if (kind === "palette-add") {
+      const side = document.getElementById("f-palette-side").value;
+      const text = document.getElementById("f-palette-text").value.trim();
+      if (!text) return;
+      state.palette[side].push({ id: uid("pa"), text });
+    } else if (kind === "legacy-add") {
+      const text = document.getElementById("f-legacy-text").value.trim();
+      const owner = document.getElementById("f-legacy-owner").value;
+      if (!text) return;
+      state.legacies.push({ id: uid("lg"), text, ownerPlayerId: owner });
+    } else if (kind === "player-add") {
+      const name = document.getElementById("f-player-name").value.trim();
+      if (!name) return;
+      const color = DEFAULT_PLAYER_COLORS[state.players.length % DEFAULT_PLAYER_COLORS.length];
+      const p = { id: uid("pl"), name, color };
+      state.players.push(p);
+      if (!state.round.lensPlayerId) state.round.lensPlayerId = p.id;
+    }
+    closeAndRerender();
+  }
+
+  function applyModalDelete() {
+    const content = document.getElementById("modal-content");
+    const kind = content.dataset.kind;
+    const id = content.dataset.id;
+    if (!confirm("Delete this " + kind + "?")) return;
+    if (kind === "period") deletePeriod(id);
+    if (kind === "event")  deleteEvent(id);
+    if (kind === "scene")  deleteScene(id);
+    closeAndRerender();
+  }
+
+  function closeAndRerender() {
+    document.getElementById("modal").classList.remove("open");
+    const content = document.getElementById("modal-content");
+    content.dataset.kind = "";
+    content.dataset.id = "";
+    content.dataset.isNew = "";
+    autosave();
+    renderAll();
+  }
+
+  function getRadio(name) {
+    const el = document.querySelector(`input[name="${name}"]:checked`);
+    return el ? el.value : "light";
+  }
+
+  // -------------------- Round / Phase --------------------
+  const PHASES = ["focus", "play", "legacy"];
+  function nextPhase() {
+    const i = PHASES.indexOf(state.round.phase);
+    const nextI = (i + 1) % PHASES.length;
+    state.round.phase = PHASES[nextI];
+    if (nextI === 0) {
+      if (state.round.currentFocus) {
+        state.round.focusHistory.push({ ...state.round.currentFocus });
+      }
+      state.round.currentFocus = null;
+      state.round.number += 1;
+      if (state.players.length > 0) {
+        const idx = state.players.findIndex((p) => p.id === state.round.lensPlayerId);
+        const nxt = state.players[(idx + 1) % state.players.length];
+        state.round.lensPlayerId = nxt.id;
+        toast(`Round ${state.round.number} — Lens: ${nxt.name}`);
+      } else {
+        toast(`Round ${state.round.number}`);
+      }
+    } else {
+      toast(`Phase: ${state.round.phase}`);
+    }
+    autosave();
+    renderAll();
+  }
+
+  // -------------------- Export --------------------
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  function exportJson() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    downloadBlob(blob, `microscope-${slug(state.bigPicture)}-${ymd()}.json`);
+    toast("JSON downloaded", "ok");
+  }
+
+  function exportMarkdown() {
+    const lines = [];
+    lines.push("# Microscope" + (state.bigPicture ? `: ${state.bigPicture}` : ""));
+    lines.push("");
+    lines.push(`_Exported ${ymd()}_`);
+    lines.push("");
+    lines.push(`**Players:** ${state.players.map((p) => p.name).join(", ") || "—"}`);
+    const lens = findPlayer(state.round.lensPlayerId);
+    lines.push(`**Round ${state.round.number}, Phase: ${state.round.phase}${lens ? `, Lens: ${lens.name}` : ""}**`);
+    if (state.round.currentFocus) {
+      const by = findPlayer(state.round.currentFocus.chosenByPlayerId);
+      lines.push(`**Current Focus:** ${state.round.currentFocus.text}${by ? ` _(by ${by.name})_` : ""}`);
+    }
+    lines.push("");
+    lines.push("## Palette");
+    lines.push(`**Yes:** ${state.palette.yes.map((i) => i.text).join("; ") || "—"}`);
+    lines.push(`**No:** ${state.palette.no.map((i) => i.text).join("; ") || "—"}`);
+    lines.push("");
+    if (state.legacies.length) {
+      lines.push("## Legacies");
+      state.legacies.forEach((l) => {
+        const o = findPlayer(l.ownerPlayerId);
+        lines.push(`- ${l.text}${o ? ` _(${o.name})_` : ""}`);
+      });
+      lines.push("");
+    }
+    lines.push("## Timeline");
+    lines.push("");
+    state.timeline.periods.forEach((p, i) => {
+      const tag = p.bookend === "start" ? " (START)" : p.bookend === "end" ? " (END)" : "";
+      lines.push(`### ${i + 1}. ${p.name} — ${p.tone}${tag}`);
+      if (p.description) lines.push(p.description);
+      lines.push("");
+      p.events.forEach((e) => {
+        lines.push(`- **Event:** ${e.name} — ${e.tone}`);
+        if (e.description) lines.push(`  ${e.description}`);
+        e.scenes.forEach((s) => {
+          lines.push(`  - **Scene** (${s.tone}): _${s.question}_`);
+          if (s.setting) lines.push(`    - Setting: ${s.setting}`);
+          if (s.answer)  lines.push(`    - Answer: ${s.answer}`);
+        });
+      });
+      lines.push("");
+    });
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown" });
+    downloadBlob(blob, `microscope-${slug(state.bigPicture)}-${ymd()}.md`);
+    toast("Markdown downloaded", "ok");
+  }
+
+  async function captureTimelineCanvas() {
+    const overlay = document.getElementById("render-overlay");
+    overlay.classList.add("on");
+    try {
+      const area = document.getElementById("timeline-area");
+      const root = document.getElementById("timeline-root");
+      const savedOverflow = area.style.overflow;
+      const savedWidth = area.style.width;
+      area.style.overflow = "visible";
+      area.style.width = (root.scrollWidth + 60) + "px";
+      await new Promise((r) => setTimeout(r, 50));
+      const canvas = await html2canvas(root, {
+        backgroundColor: "#141218",
+        scale: Math.min(2, window.devicePixelRatio || 1),
+        logging: false,
+        useCORS: true,
+        windowWidth: root.scrollWidth + 60
+      });
+      area.style.overflow = savedOverflow;
+      area.style.width = savedWidth;
+      return canvas;
+    } finally {
+      overlay.classList.remove("on");
+    }
+  }
+
+  async function exportPng() {
+    try {
+      const canvas = await captureTimelineCanvas();
+      canvas.toBlob((blob) => {
+        downloadBlob(blob, `microscope-${slug(state.bigPicture)}-${ymd()}.png`);
+        toast("PNG downloaded", "ok");
+      }, "image/png");
+    } catch (e) { console.error(e); toast("PNG export failed", "err"); }
+  }
+
+  function exportPdfPrint() {
+    window.print();
+  }
+
+  async function exportPdfImage() {
+    try {
+      const canvas = await captureTimelineCanvas();
+      const imgData = canvas.toDataURL("image/png");
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: "landscape", unit: "px", format: [canvas.width, canvas.height] });
+      pdf.addImage(imgData, "PNG", 0, 0, canvas.width, canvas.height);
+      pdf.save(`microscope-${slug(state.bigPicture)}-${ymd()}.pdf`);
+      toast("PDF downloaded", "ok");
+    } catch (e) { console.error(e); toast("PDF export failed", "err"); }
+  }
+
+  function importJson(file) {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        if (!parsed || typeof parsed !== "object" || !parsed.timeline || !parsed.timeline.periods) {
+          toast("Not a valid Microscope save", "err");
+          return;
+        }
+        if (!confirm("Replace current timeline with imported data?")) return;
+        state = parsed;
+        if (!state.round) state.round = { number: 1, lensPlayerId: null, phase: "focus", currentFocus: null, focusHistory: [] };
+        if (!state.palette) state.palette = { yes: [], no: [] };
+        if (!state.legacies) state.legacies = [];
+        if (!state.players) state.players = [];
+        ensureBookends();
+        autosave();
+        renderAll();
+        toast("Imported", "ok");
+      } catch (e) { toast("Parse error: " + e.message, "err"); }
+    };
+    reader.readAsText(file);
+  }
+
+  // -------------------- Prompts --------------------
+  let promptsTab = "focus";
+  function openPromptsPop() {
+    const pop = document.getElementById("prompts-pop");
+    renderPromptsList();
+    pop.classList.add("open");
+  }
+  function closePromptsPop() { document.getElementById("prompts-pop").classList.remove("open"); }
+  function renderPromptsList() {
+    const list = promptsTab === "focus" ? FOCUS_PROMPTS : SCENE_QUESTIONS;
+    const shuffled = list.slice().sort(() => Math.random() - 0.5).slice(0, 8);
+    document.getElementById("prompts-list").innerHTML =
+      shuffled.map((t) => `<div class="prompt-item" data-prompt-text="${escapeHtml(t)}" data-prompt-kind="${promptsTab}">${escapeHtml(t)}</div>`).join("") +
+      `<button class="ghost" id="shuffle-prompts" style="width:100%;margin-top:6px;">🔀 Shuffle</button>`;
+  }
+
+  // -------------------- Events / Wiring --------------------
+  function wireEvents() {
+    document.getElementById("big-picture-bar").addEventListener("click", () => openModal("big-picture"));
+    document.getElementById("lens-select").addEventListener("change", (e) => {
+      state.round.lensPlayerId = e.target.value;
+      autosave(); renderAll();
+    });
+    document.getElementById("next-phase-btn").addEventListener("click", nextPhase);
+
+    const zoomBtn = document.getElementById("zoom-btn");
+    zoomBtn.addEventListener("click", () => {
+      ui.zoom = ui.zoom === "detail" ? "overview" : "detail";
+      document.body.classList.toggle("zoom-overview", ui.zoom === "overview");
+      zoomBtn.textContent = ui.zoom === "overview" ? "Detail" : "Overview";
+    });
+
+    document.getElementById("prompts-btn").addEventListener("click", openPromptsPop);
+    document.getElementById("close-prompts").addEventListener("click", closePromptsPop);
+    document.querySelectorAll("#prompts-pop .tabs button").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#prompts-pop .tabs button").forEach((x) => x.classList.toggle("active", x === b));
+        promptsTab = b.dataset.promptTab;
+        renderPromptsList();
+      });
+    });
+    document.getElementById("prompts-pop").addEventListener("click", (e) => {
+      if (e.target.id === "shuffle-prompts") { renderPromptsList(); return; }
+      const item = e.target.closest(".prompt-item");
+      if (!item) return;
+      const text = item.dataset.promptText;
+      const kind = item.dataset.promptKind;
+      if (kind === "focus") {
+        state.round.currentFocus = { text, chosenByPlayerId: state.round.lensPlayerId, startedAtRound: state.round.number };
+        closePromptsPop();
+        autosave(); renderAll();
+        toast("Focus set", "ok");
+      } else {
+        if (navigator.clipboard) navigator.clipboard.writeText(text);
+        toast("Copied — paste into a new Scene question");
+      }
+    });
+
+    const exportWrap = document.getElementById("export-menu-wrap");
+    document.getElementById("export-btn").addEventListener("click", (e) => { e.stopPropagation(); exportWrap.classList.toggle("open"); });
+    exportWrap.querySelector(".menu").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      exportWrap.classList.remove("open");
+      const kind = btn.dataset.export;
+      if (kind === "json") exportJson();
+      if (kind === "markdown") exportMarkdown();
+      if (kind === "png") exportPng();
+      if (kind === "pdf-print") exportPdfPrint();
+      if (kind === "pdf-image") exportPdfImage();
+      if (btn.id === "import-btn-menu") document.getElementById("file-input").click();
+    });
+    document.addEventListener("click", () => exportWrap.classList.remove("open"));
+
+    document.getElementById("file-input").addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) importJson(f);
+      e.target.value = "";
+    });
+
+    document.getElementById("slots-btn").addEventListener("click", () => openModal("slots"));
+
+    document.getElementById("modal").addEventListener("click", (e) => {
+      if (e.target.id === "modal") { closeModal({ cancel: true }); return; }
+      const act = e.target.dataset.modalAct;
+      if (act === "save") { applyModalSave(); return; }
+      if (act === "cancel") { closeModal({ cancel: true }); return; }
+      if (act === "delete") { applyModalDelete(); return; }
+      if (act === "clear-focus") {
+        state.round.currentFocus = null;
+        closeAndRerender();
+        return;
+      }
+      const sAct = e.target.dataset.slotAct;
+      const slotI = parseInt(e.target.dataset.slot || "0", 10);
+      if (!sAct || !slotI) return;
+      if (sAct === "load") {
+        const d = loadSlot(slotI);
+        if (!d) return;
+        if (!confirm("Load Slot " + slotI + " — discard unsaved changes?")) return;
+        state = d.state;
+        activeSlot = slotI;
+        localStorage.setItem(activeKey(), String(activeSlot));
+        ensureBookends();
+        closeAndRerender();
+        toast("Loaded Slot " + slotI, "ok");
+      } else if (sAct === "overwrite" || sAct === "save-new") {
+        const existing = getSlotMeta(slotI);
+        const name = prompt("Label for this save:", (existing && existing.label) || "My Microscope game");
+        if (name === null) return;
+        saveSlot(slotI, name);
+        activeSlot = slotI;
+        localStorage.setItem(activeKey(), String(activeSlot));
+        openModal("slots");
+        toast("Saved to Slot " + slotI, "ok");
+      } else if (sAct === "rename") {
+        const cur = getSlotMeta(slotI);
+        if (!cur) return;
+        const name = prompt("New label:", cur.label);
+        if (!name) return;
+        const data = loadSlot(slotI);
+        data.label = name;
+        localStorage.setItem(slotKey(slotI), JSON.stringify(data));
+        openModal("slots");
+      } else if (sAct === "clear") {
+        if (!confirm("Clear Slot " + slotI + "?")) return;
+        clearSlot(slotI);
+        openModal("slots");
+      }
+    });
+
+    document.getElementById("modal-content").addEventListener("click", (e) => {
+      if (e.target.id === "scene-question-idea") {
+        const q = SCENE_QUESTIONS[Math.floor(Math.random() * SCENE_QUESTIONS.length)];
+        document.getElementById("f-question").value = q;
+      } else if (e.target.id === "focus-idea") {
+        const q = FOCUS_PROMPTS[Math.floor(Math.random() * FOCUS_PROMPTS.length)];
+        document.getElementById("f-focus-text").value = q;
+      }
+    });
+
+    document.addEventListener("change", (e) => {
+      if (e.target && e.target.name === "tone") {
+        document.querySelectorAll(".tone-radio label").forEach((lbl) => {
+          const input = lbl.querySelector("input");
+          lbl.classList.toggle("selected", input && input.checked);
+        });
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!document.getElementById("modal").classList.contains("open")) return;
+      if (e.key === "Escape") closeModal({ cancel: true });
+      if ((e.key === "Enter") && (e.ctrlKey || e.metaKey)) { applyModalSave(); }
+    });
+
+    document.getElementById("timeline-root").addEventListener("click", (e) => {
+      const actBtn = e.target.closest("[data-action]");
+      if (actBtn) {
+        e.stopPropagation();
+        const action = actBtn.dataset.action;
+        const cardId = actBtn.dataset.cardId;
+        const kind = actBtn.dataset.kind;
+        if (action === "edit") openModal(kind, cardId);
+        else if (action === "delete") {
+          if (!confirm("Delete this " + kind + "?")) return;
+          if (kind === "period") deletePeriod(cardId);
+          if (kind === "event") deleteEvent(cardId);
+          if (kind === "scene") deleteScene(cardId);
+          autosave(); renderAll();
+        } else if (action === "add-event") {
+          const periodId = actBtn.dataset.periodId;
+          const node = makeBlankNode("event");
+          markFocused(node);
+          insertEventAt(periodId, node, findPeriod(periodId).events.length);
+          autosave(); renderAll();
+          openModal("event", node.id, { isNew: true });
+        } else if (action === "add-scene") {
+          const eventId = actBtn.dataset.eventId;
+          const ctx = findEventCtx(eventId);
+          if (!ctx) return;
+          const node = makeBlankNode("scene");
+          markFocused(node);
+          insertSceneAt(eventId, node, ctx.event.scenes.length);
+          autosave(); renderAll();
+          openModal("scene", node.id, { isNew: true });
+        }
+        return;
+      }
+      const insertSlot = e.target.closest("[data-insert-period-at]");
+      if (insertSlot) {
+        const at = parseInt(insertSlot.dataset.insertPeriodAt, 10);
+        const node = makeBlankNode("period");
+        markFocused(node);
+        insertPeriodAt(node, at);
+        autosave(); renderAll();
+        openModal("period", node.id, { isNew: true });
+        return;
+      }
+      const card = e.target.closest(".card");
+      if (card) {
+        const id = card.dataset.cardId;
+        const kind = card.dataset.cardType;
+        openModal(kind, id);
+      }
+    });
+
+    const wb = document.getElementById("dismiss-welcome");
+    if (wb) wb.addEventListener("click", () => document.getElementById("welcome-banner").classList.add("hidden"));
+
+    document.getElementById("set-focus-btn").addEventListener("click", () => openModal("focus"));
+    document.getElementById("clear-focus-hl").addEventListener("click", () => {
+      state.timeline.periods.forEach((p) => {
+        p.focusedInRound = null;
+        p.events.forEach((e) => { e.focusedInRound = null; e.scenes.forEach((s) => s.focusedInRound = null); });
+      });
+      autosave(); renderAll();
+    });
+    document.getElementById("add-palette-yes").addEventListener("click", () => openModal("palette-add", null, { side: "yes" }));
+    document.getElementById("add-palette-no").addEventListener("click", () => openModal("palette-add", null, { side: "no" }));
+    document.getElementById("add-legacy-btn").addEventListener("click", () => openModal("legacy-add"));
+    document.getElementById("add-player-btn").addEventListener("click", () => openModal("player-add"));
+
+    document.getElementById("side").addEventListener("click", (e) => {
+      const pd = e.target.dataset.paletteDel;
+      if (pd) {
+        const id = e.target.dataset.id;
+        state.palette[pd] = state.palette[pd].filter((i) => i.id !== id);
+        autosave(); renderAll();
+      }
+      const ld = e.target.dataset.legacyDel;
+      if (ld) {
+        state.legacies = state.legacies.filter((l) => l.id !== ld);
+        autosave(); renderAll();
+      }
+      const plD = e.target.dataset.playerDel;
+      if (plD) {
+        if (!confirm("Remove this player?")) return;
+        state.players = state.players.filter((p) => p.id !== plD);
+        if (state.round.lensPlayerId === plD) state.round.lensPlayerId = state.players[0] ? state.players[0].id : null;
+        let orphaned = 0;
+        state.legacies.forEach((l) => { if (l.ownerPlayerId === plD) { l.ownerPlayerId = null; orphaned++; } });
+        if (orphaned) toast(`${orphaned} legacy orphaned`);
+        autosave(); renderAll();
+      }
+    });
+
+    document.getElementById("tabbar").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-sheet]");
+      if (!btn) return;
+      openSheet(btn.dataset.sheet);
+    });
+    document.getElementById("sheet-backdrop").addEventListener("click", closeSheet);
+
+    ["sheet-focus", "sheet-palette", "sheet-legacy", "sheet-players"].forEach((sheetId) => {
+      document.getElementById(sheetId).addEventListener("click", (e) => {
+        if (e.target.id === "sheet-set-focus") { closeSheet(); openModal("focus"); }
+        if (e.target.id === "sheet-clear-hl") document.getElementById("clear-focus-hl").click();
+        if (e.target.id === "sheet-next-phase") nextPhase();
+        if (e.target.id === "sheet-add-yes") { closeSheet(); openModal("palette-add", null, { side: "yes" }); }
+        if (e.target.id === "sheet-add-no")  { closeSheet(); openModal("palette-add", null, { side: "no" }); }
+        if (e.target.id === "sheet-add-legacy") { closeSheet(); openModal("legacy-add"); }
+        if (e.target.id === "sheet-add-player") { closeSheet(); openModal("player-add"); }
+
+        const pd = e.target.dataset.paletteDel;
+        if (pd) {
+          const id = e.target.dataset.id;
+          state.palette[pd] = state.palette[pd].filter((i) => i.id !== id);
+          autosave(); renderAll();
+        }
+        const ld = e.target.dataset.legacyDel;
+        if (ld) { state.legacies = state.legacies.filter((l) => l.id !== ld); autosave(); renderAll(); }
+        const plD = e.target.dataset.playerDel;
+        if (plD) {
+          if (!confirm("Remove this player?")) return;
+          state.players = state.players.filter((p) => p.id !== plD);
+          if (state.round.lensPlayerId === plD) state.round.lensPlayerId = state.players[0] ? state.players[0].id : null;
+          autosave(); renderAll();
+        }
+      });
+    });
+  }
+
+  function openSheet(name) {
+    closeSheet();
+    const el = document.getElementById("sheet-" + name);
+    if (!el) return;
+    document.body.classList.add("sheet-open");
+    el.classList.add("open");
+    ui.activeSheet = name;
+  }
+  function closeSheet() {
+    document.querySelectorAll(".sheet").forEach((s) => s.classList.remove("open"));
+    document.body.classList.remove("sheet-open");
+    ui.activeSheet = null;
+  }
+
+  // -------------------- Go --------------------
+  document.addEventListener("DOMContentLoaded", boot);
+})();
+</script>
+</body>
+</html>
