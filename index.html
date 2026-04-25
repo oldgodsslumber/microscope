@@ -1176,33 +1176,37 @@ body.zoom-overview .card--period { min-height: 160px; }
 
     const type = evt.item.dataset.cardType;
     const newIndex = evt.newIndex;
+    const parentId = evt.to.dataset.parentId;
     evt.item.remove();
 
     const node = makeBlankNode(type);
 
     if (type === "period") {
       insertPeriodAt(node, newIndex);
-      markFocused(node);
-      autosave();
-      renderAll();
-      openModal("period", node.id, { isNew: true });
     } else if (type === "event") {
-      const parentId = evt.to.dataset.parentId;
       if (!parentId) { toast("Drop an Event inside a Period", "err"); return; }
       insertEventAt(parentId, node, newIndex);
-      markFocused(node);
-      autosave();
-      renderAll();
-      openModal("event", node.id, { isNew: true });
     } else if (type === "scene") {
-      const parentId = evt.to.dataset.parentId;
       if (!parentId) { toast("Drop a Scene inside an Event", "err"); return; }
       insertSceneAt(parentId, node, newIndex);
-      markFocused(node);
-      autosave();
-      renderAll();
-      openModal("scene", node.id, { isNew: true });
     }
+    markFocused(node);
+    autosave();
+
+    // Defer renderAll + modal so SortableJS can finish its own cleanup
+    // first. Calling renderAll synchronously here destroys the live
+    // Sortable instance mid-event and can leave a .sortable-fallback
+    // overlay on document.body that intercepts clicks (including Save).
+    requestAnimationFrame(() => {
+      cleanupSortableLeftovers();
+      renderAll();
+      openModal(type, node.id, { isNew: true });
+    });
+  }
+
+  function cleanupSortableLeftovers() {
+    document.querySelectorAll("body > .sortable-fallback, body > .sortable-ghost, body > .sortable-drag")
+      .forEach((el) => el.remove());
   }
 
   function handlePeriodReorder(evt) {
@@ -1216,14 +1220,14 @@ body.zoom-overview .card--period { min-height: 160px; }
     const last = periods.length - 1;
     if (fromIdx === 0 || fromIdx === last || toIdx === 0 || toIdx === last) {
       toast("Bookends stay at the ends", "err");
-      renderAll();
+      requestAnimationFrame(() => { cleanupSortableLeftovers(); renderAll(); });
       return;
     }
     const [moved] = periods.splice(fromIdx, 1);
     periods.splice(toIdx, 0, moved);
     ensureBookends();
     autosave();
-    renderAll();
+    requestAnimationFrame(() => { cleanupSortableLeftovers(); renderAll(); });
   }
 
   function handleEventMove(evt) {
@@ -1245,7 +1249,7 @@ body.zoom-overview .card--period { min-height: 160px; }
     const newIdx = Math.max(0, Math.min(toPeriod.events.length, evt.newIndex));
     toPeriod.events.splice(newIdx, 0, moved);
     autosave();
-    renderAll();
+    requestAnimationFrame(() => { cleanupSortableLeftovers(); renderAll(); });
   }
 
   function handleSceneMove(evt) {
@@ -1267,7 +1271,7 @@ body.zoom-overview .card--period { min-height: 160px; }
     const newIdx = Math.max(0, Math.min(toCtx.event.scenes.length, evt.newIndex));
     toCtx.event.scenes.splice(newIdx, 0, moved);
     autosave();
-    renderAll();
+    requestAnimationFrame(() => { cleanupSortableLeftovers(); renderAll(); });
   }
 
   // -------------------- Modal --------------------
@@ -1387,7 +1391,10 @@ body.zoom-overview .card--period { min-height: 160px; }
     const opts = allEvents.map(({ e, p }) => `<option value="${e.id}"${e.id === parentEvent.id ? " selected" : ""}>${escapeHtml(e.name)} — in ${escapeHtml(p.name)}</option>`).join("");
     return `
       <div class="modal-header"><h2>Edit Scene</h2></div>
-      <label>Question (required) <button class="ghost" type="button" id="scene-question-idea" style="float:right;font-size:11px;padding:2px 6px;">💡 Idea</button></label>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px;">
+        <label style="margin:0;">Question (required)</label>
+        <button class="ghost" type="button" id="scene-question-idea" style="font-size:11px;padding:2px 6px;">💡 Idea</button>
+      </div>
       <textarea id="f-question">${escapeHtml(s.question)}</textarea>
       <label>Setting / Stage</label>
       <input type="text" id="f-setting" value="${escapeHtml(s.setting || "")}">
@@ -1421,9 +1428,10 @@ body.zoom-overview .card--period { min-height: 160px; }
     const lensOptions = state.players.map((p) => `<option value="${p.id}"${(f && p.id === f.chosenByPlayerId) || (!f && p.id === state.round.lensPlayerId) ? " selected" : ""}>${escapeHtml(p.name)}</option>`).join("");
     return `
       <div class="modal-header"><h2>Current Focus</h2></div>
-      <label>Focus (what are we exploring this round?)
-        <button class="ghost" type="button" id="focus-idea" style="float:right;font-size:11px;padding:2px 6px;">💡 Idea</button>
-      </label>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px;">
+        <label style="margin:0;">Focus (what are we exploring this round?)</label>
+        <button class="ghost" type="button" id="focus-idea" style="font-size:11px;padding:2px 6px;">💡 Idea</button>
+      </div>
       <input type="text" id="f-focus-text" value="${escapeHtml(f ? f.text : "")}" placeholder="e.g., The rise of the Unifiers">
       <label>Chosen by (Lens)</label>
       <select id="f-focus-by">${lensOptions || "<option value=''>—</option>"}</select>
