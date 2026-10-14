@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Microscope — Timeline Companion</title>
+<title>Microscope Companion</title>
+<meta name="description" content="An unofficial table companion for Microscope, the fractal role-playing game of epic histories by Ben Robbins." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23141218'/%3E%3Crect x='5' y='6' width='7' height='20' rx='2' fill='%234a9ebd'/%3E%3Crect x='14' y='6' width='13' height='6' rx='2' fill='%23c97a3e'/%3E%3Crect x='16' y='15' width='7' height='11' rx='2' fill='%238a6cb3'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
@@ -83,8 +85,11 @@ small { color: var(--ink-dim); }
 }
 #round-bar .phase-steps { display: flex; gap: 3px; align-items: center; }
 .phase-step { padding: 2px 7px; border-radius: 4px; font-size: 12px;
-              background: transparent; color: var(--ink-dim); }
+              background: transparent; border: none; color: var(--ink-dim); }
+.phase-step:hover { background: rgba(255,255,255,.06); color: var(--ink); }
 .phase-step.active { background: var(--period-accent); color: #071319; font-weight: 600; }
+#now-chip { font-size: 12px; display: inline-flex; align-items: center; gap: 5px; color: var(--ink); }
+#now-chip .player-swatch { width: 9px; height: 9px; }
 #header .header-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 #header button { font-size: 13px; }
 
@@ -286,12 +291,45 @@ body.is-touch .insert-slot { opacity: 0.5; }
   margin-left: auto; cursor: pointer; color: var(--ink-dim); font-size: 14px; padding: 0 4px;
 }
 .palette-item .x:hover, .legacy-item .x:hover, .player-item .x:hover { color: var(--danger); }
+button.x { background: transparent; border: none; border-radius: 4px; line-height: 1; }
 .player-swatch { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .player-item.lens { border-color: #ffcf4a; }
 .player-item.lens::after { content: "LENS"; font-size: 9px; background: #ffcf4a; color: #000;
-                           padding: 1px 4px; border-radius: 3px; font-weight: 700; }
+                           padding: 1px 4px; border-radius: 3px; font-weight: 700; order: 2; }
+.player-item .x { order: 3; }
 
-.legacy-owner { font-size: 10px; color: var(--ink-dim); }
+.legacy-owner { font-size: 10px; color: var(--ink-dim); white-space: nowrap; }
+.palette-item .txt, .legacy-item .txt, .player-item .txt { cursor: pointer; flex: 1; min-width: 0; overflow-wrap: break-word; }
+.palette-item .txt:hover, .legacy-item .txt:hover, .player-item .txt:hover { text-decoration: underline dotted; }
+#players-list .player-item, #sheet-players-list .player-item { cursor: grab; }
+.panel-note { font-size: 11px; color: var(--ink-dim); line-height: 1.4; margin-top: 6px; }
+
+.step-hint { font-size: 12px; line-height: 1.45; color: var(--ink); background: var(--surface);
+             border: 1px solid var(--line); border-left: 3px solid var(--period-accent);
+             border-radius: 4px; padding: 7px 9px; margin-bottom: 10px; }
+.step-hint b { color: #fff; }
+.step-hint .step-name { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px;
+                        color: var(--period-accent); font-weight: 700; margin-bottom: 3px; }
+.setup-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.setup-list li { padding: 2px 0 2px 18px; position: relative; color: var(--ink-dim); }
+.setup-list li::before { content: "○"; position: absolute; left: 0; }
+.setup-list li.done { color: var(--ink); }
+.setup-list li.done::before { content: "✓"; color: var(--ok); }
+.setup-list a { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
+.setup-list a:hover { color: #fff; }
+.focus-history { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.focus-history summary { font-size: 11px; color: var(--ink-dim); cursor: pointer; }
+.focus-history ol { margin: 6px 0 0; padding-left: 18px; font-size: 12px; line-height: 1.4; }
+.focus-history li { margin-bottom: 3px; }
+.focus-history .fh-meta { color: var(--ink-dim); font-size: 10px; }
+
+.scene-tag { font-size: 9px; letter-spacing: 1px; font-weight: 700; opacity: .6; text-transform: uppercase; }
+.credit { font-size: 10px; color: var(--ink-dim); line-height: 1.45; margin-top: auto; padding-top: 12px;
+          border-top: 1px solid var(--line); }
+.credit a { color: var(--period-accent); }
+
+:focus-visible { outline: 2px solid #ffcf4a; outline-offset: 2px; }
+.card:focus-visible { outline-offset: 1px; }
 
 /* ========== MODAL ========== */
 #modal {
@@ -314,17 +352,23 @@ body.is-touch .insert-slot { opacity: 0.5; }
 .tone-radio label { display: flex; align-items: center; gap: 6px; cursor: pointer; margin: 0; padding: 6px 10px;
                     border: 1px solid var(--line); border-radius: 6px; flex: 1; color: var(--ink); font-size: 14px; }
 .tone-radio label.selected { border-color: #ffcf4a; background: rgba(255,207,74,.1); }
-.tone-radio input { display: none; }
+.tone-radio label { position: relative; }
+/* Visually hidden but still keyboard-focusable (display:none would drop them from tab order) */
+.tone-radio input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.tone-radio label:focus-within { outline: 2px solid #ffcf4a; outline-offset: 1px; }
 
 /* ========== TOASTS ========== */
-#toast-area { position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+#toast-area { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 24px);
               z-index: 2000; pointer-events: none; display: flex; flex-direction: column; gap: 8px; }
 .toast { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line);
          border-radius: 6px; padding: 8px 14px; font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,.5);
          animation: toast-in 0.2s ease-out; }
 .toast.ok { border-color: var(--ok); }
 .toast.err { border-color: var(--danger); }
-@keyframes toast-in { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+.toast { display: flex; align-items: center; gap: 12px; }
+.toast .toast-action { pointer-events: auto; font-size: 12px; padding: 3px 9px; background: var(--period-accent);
+                       color: #071319; border: none; font-weight: 600; }
+@keyframes toast-in { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ========== ZOOM MODES ========== */
 body.zoom-overview .period-desc,
@@ -346,7 +390,7 @@ body.zoom-overview .card--period { min-height: 160px; }
   #tabbar {
     display: flex; position: fixed; bottom: 0; left: 0; right: 0;
     background: var(--surface); border-top: 1px solid var(--line);
-    z-index: 500; justify-content: space-around;
+    z-index: 650; justify-content: space-around; /* above the sheets, so tabs stay usable while one is open */
     padding: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom));
   }
   #tabbar button { flex: 1; background: transparent; border: none; padding: 8px 4px;
@@ -354,6 +398,7 @@ body.zoom-overview .card--period { min-height: 160px; }
   #tabbar button.active { color: var(--period-accent); }
 
   #timeline-area { padding-bottom: 80px; }
+  #toast-area { bottom: calc(64px + env(safe-area-inset-bottom)); }
 
   .sheet {
     position: fixed; left: 0; right: 0; bottom: 0;
@@ -399,20 +444,41 @@ body.zoom-overview .card--period { min-height: 160px; }
 }
 #welcome-banner button { margin-left: auto; }
 
+/* ========== EXPORT TITLE (print + image export only) ========== */
+#print-header { display: none; }
+.export-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+.export-sub { font-size: 12px; opacity: .7; margin-bottom: 16px; }
+
+/* Applied to the cloned document during PNG / PDF (Image) export */
+body.exporting #app { display: block; height: auto; }
+body.exporting #header, body.exporting #tray, body.exporting #side, body.exporting #tabbar,
+body.exporting #welcome-banner, body.exporting .card-actions, body.exporting .add-btn,
+body.exporting .insert-slot { display: none !important; }
+body.exporting #print-header { display: block; color: var(--ink); }
+body.exporting #timeline-area { overflow: visible; width: max-content; height: auto; padding: 24px; }
+body.exporting #timeline-root { min-height: 0; padding-bottom: 0; }
+body.exporting .card { transform: none !important; box-shadow: none !important; }
+body.exporting .card.tone-dark { border-color: #4d4359; }
+
 /* ========== PRINT ========== */
 @media print {
   @page { size: landscape; margin: 10mm; }
-  body { background: #fff; color: #000; }
-  #header, #tray, #side, #tabbar, #sheet-backdrop, .sheet, #modal,
+  html, body { height: auto; background: #fff; color: #000; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #header, #tray, #side, #tabbar, #sheet-backdrop, .sheet, #modal, #prompts-pop, #toast-area,
   .card-actions, .add-btn, .insert-slot, #welcome-banner { display: none !important; }
+  #print-header { display: block; color: #000; }
   #app { display: block; height: auto; }
   #timeline-area { overflow: visible !important; padding: 0; background: #fff; }
-  #timeline-root { flex-wrap: nowrap; }
-  .card { box-shadow: none; border: 1px solid #888; page-break-inside: avoid; color: #000 !important; }
+  /* Wrap Periods onto new rows instead of clipping off the right edge of the page */
+  #timeline-root { flex-wrap: wrap; row-gap: 18px; min-height: 0; padding-bottom: 0; }
+  .period-column { break-inside: avoid; }
+  .card { box-shadow: none; border: 1px solid #888; break-inside: avoid; color: #000 !important; }
   .card.tone-light { background: #faf4e1 !important; }
   .card.tone-dark  { background: #e6e1ee !important; color: #000 !important; }
   .card--scene.tone-dark { background: #e6e1ee !important; color: #000 !important; }
-  .card.focused { box-shadow: 0 0 0 2px #d9a500; }
+  .card.focused { box-shadow: none; }
+  .card--period.bookend { outline-color: rgba(0,0,0,.25); }
 }
 
 /* Rendering overlay */
@@ -443,6 +509,7 @@ body.zoom-overview .card--period { min-height: 160px; }
   cursor: pointer;
 }
 #prompts-pop .prompt-item:hover { border-color: var(--period-accent); }
+#prompts-pop .prompts-note { font-size: 11px; color: var(--ink-dim); margin: -4px 0 8px; line-height: 1.4; }
 
 /* Slots modal rows */
 .slot-row {
@@ -461,19 +528,22 @@ body.zoom-overview .card--period { min-height: 160px; }
 <div id="app">
   <header id="header">
     <div class="brand"><span class="dot"></span>Microscope</div>
-    <div id="big-picture-bar" title="Click to edit Big Picture">
+    <div id="big-picture-bar" title="Edit the Big Picture" role="button" tabindex="0">
       <span id="big-picture-text">Big Picture…</span>
     </div>
     <div id="round-bar">
-      <span style="font-size:12px;color:var(--ink-dim);">R<b id="round-num">1</b></span>
-      <span style="font-size:12px;">· Lens:</span>
+      <span style="font-size:12px;color:var(--ink-dim);" title="Round (one Focus per round)">R<b id="round-num">1</b></span>
+      <label for="lens-select" style="font-size:12px;margin:0;color:var(--ink);">· Lens:</label>
       <select id="lens-select" style="font-size:12px;padding:2px 4px;width:auto;"></select>
       <div class="phase-steps">
-        <span class="phase-step" data-phase="focus">Focus</span>
-        <span class="phase-step" data-phase="play">Play</span>
-        <span class="phase-step" data-phase="legacy">Legacy</span>
+        <button class="phase-step" data-phase="setup" title="Big Picture, Bookends, Palette, First Pass">Setup</button>
+        <button class="phase-step" data-phase="focus" title="The Lens declares the Focus">Focus</button>
+        <button class="phase-step" data-phase="play" title="Each player makes a Period, Event or Scene">Play</button>
+        <button class="phase-step" data-phase="finish" title="The Lens finishes the Focus">Finish</button>
+        <button class="phase-step" data-phase="legacy" title="Choose and explore a Legacy">Legacy</button>
       </div>
-      <button id="next-phase-btn" title="Advance phase">Next ▶</button>
+      <span id="now-chip"></span>
+      <button id="next-phase-btn" title="Advance to the next step">Next ▶</button>
     </div>
     <div class="header-actions">
       <button id="zoom-btn" title="Toggle overview / detail">Overview</button>
@@ -502,23 +572,32 @@ body.zoom-overview .card--period { min-height: 160px; }
     <div class="tray-card" data-card-type="scene">＋ Scene<span class="hint">inside an Event</span></div>
     <div class="tray-label" style="margin-top:12px;">Tip</div>
     <div style="font-size:11px;color:var(--ink-dim);line-height:1.4;">
-      Drag a card in, or click ＋ buttons on the timeline. Click any card to edit it.
+      Drag a card onto the timeline, or click it to add one. Click any card on the timeline to edit it.
+    </div>
+    <div class="credit">
+      <b>Microscope</b> is a game by Ben Robbins, published by
+      <a href="https://www.lamemage.com/microscope/" target="_blank" rel="noopener">Lame Mage Productions</a>.
+      This is an unofficial companion.
     </div>
   </aside>
 
   <main id="timeline-area">
     <div id="welcome-banner" class="hidden">
-      <span>👋 This is a demo game — open <b>Slots</b> to start fresh, or edit these cards to explore.</span>
+      <span>👋 This is the example history from the Microscope book. Explore and edit it, or open <b>💾 Slots</b> to start a new game.</span>
       <button id="dismiss-welcome">Dismiss</button>
+    </div>
+    <div id="print-header">
+      <div class="export-title" id="print-title"></div>
+      <div class="export-sub" id="print-sub"></div>
     </div>
     <div id="timeline-root"></div>
   </main>
 
   <aside id="side">
     <div class="panel" id="focus-panel">
-      <h3>Current Focus <button id="set-focus-btn">Edit</button></h3>
-      <div id="focus-display"></div>
-      <button id="clear-focus-hl" class="ghost" style="font-size:11px;margin-top:8px;">Clear highlight</button>
+      <h3>This Round <button id="set-focus-btn">Set Focus</button></h3>
+      <div id="round-display"></div>
+      <button id="clear-focus-hl" class="ghost" style="font-size:11px;margin-top:8px;" title="Remove the glow from cards made this round">Clear highlight</button>
     </div>
 
     <div class="panel">
@@ -537,6 +616,7 @@ body.zoom-overview .card--period { min-height: 160px; }
     <div class="panel">
       <h3>Players <button id="add-player-btn">+ Add</button></h3>
       <div id="players-list"></div>
+      <div class="panel-note">Drag into seating order: play passes down the list, and the Lens passes to the next player.</div>
     </div>
   </aside>
 </div>
@@ -544,7 +624,7 @@ body.zoom-overview .card--period { min-height: 160px; }
 <!-- MOBILE TABBAR -->
 <nav id="tabbar">
   <button data-sheet="tray">🗂 Tray</button>
-  <button data-sheet="focus">🔎 Focus</button>
+  <button data-sheet="focus">🔎 Round</button>
   <button data-sheet="palette">🎨 Palette</button>
   <button data-sheet="legacy">📜 Legacy</button>
   <button data-sheet="players">👥 Players</button>
@@ -576,15 +656,16 @@ body.zoom-overview .card--period { min-height: 160px; }
 
 <!-- MODAL -->
 <div id="modal">
-  <div class="modal-content" id="modal-content"></div>
+  <div class="modal-content" id="modal-content" role="dialog" aria-modal="true"></div>
 </div>
 
 <!-- PROMPTS POPOVER -->
-<div id="prompts-pop">
+<div id="prompts-pop" role="dialog" aria-label="Ideas">
   <div class="tabs">
     <button class="active" data-prompt-tab="focus">Focus Prompts</button>
     <button data-prompt-tab="scene">Scene Questions</button>
   </div>
+  <div class="prompts-note" id="prompts-note"></div>
   <div id="prompts-list"></div>
   <button class="ghost" id="close-prompts" style="width:100%;margin-top:8px;">Close</button>
 </div>
@@ -596,7 +677,7 @@ body.zoom-overview .card--period { min-height: 160px; }
 <div id="toast-area"></div>
 
 <!-- Hidden file input for import -->
-<input type="file" id="file-input" accept="application/json" class="hidden" />
+<input type="file" id="file-input" accept="application/json,.json" class="hidden" />
 
 <script>
 /* =========================================================================
@@ -608,7 +689,24 @@ body.zoom-overview .card--period { min-height: 160px; }
   // -------------------- Constants --------------------
   const STORAGE_PREFIX = "microscope:v1:";
   const SLOT_COUNT = 5;
-  const DEFAULT_PLAYER_COLORS = ["#e76f51", "#2a9d8f", "#e9c46a", "#8a6cb3", "#4a9ebd", "#c97a3e"];
+  const STATE_VERSION = 2;
+  const DEFAULT_PLAYER_COLORS = ["#e76f51", "#2a9d8f", "#e9c46a", "#8a6cb3", "#4a9ebd", "#c97a3e", "#d16ba5", "#7fb069"];
+  const BOOKEND_START_NAME = "How history begins";
+  const BOOKEND_END_NAME = "How history ends";
+  const PHASES = ["setup", "focus", "play", "finish", "legacy"];
+  const PHASE_LABELS = {
+    setup: "Setup",
+    focus: "Declare the Focus",
+    play: "Make History",
+    finish: "Lens Finishes the Focus",
+    legacy: "Legacy"
+  };
+  // The three Quick Start History Seeds from the Microscope book
+  const HISTORY_SEEDS = [
+    "Three nations are united as a single empire",
+    "Refugees carve out a new life in a distant land",
+    "A new force changes society, wiping away the old values"
+  ];
   const FOCUS_PROMPTS = [
     "The first time the two cultures really met",
     "The rise of the figure everyone came to fear",
@@ -655,78 +753,109 @@ body.zoom-overview .card--period { min-height: 160px; }
   ];
 
   // -------------------- Utilities --------------------
-  const uid = (prefix) => prefix + "_" + Math.random().toString(36).slice(2, 8);
+  const uid = (prefix) => prefix + "_" + Math.random().toString(36).slice(2, 10);
   const now = () => new Date().toISOString();
-  const ymd = () => new Date().toISOString().slice(0, 10);
+  const ymd = () => {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  };
   const slug = (s) => (s || "microscope").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "microscope";
-  const escapeHtml = (s) => (s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const escapeHtml = (s) => (s == null ? "" : String(s)).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 
-  function toast(msg, kind) {
+  function toast(msg, kind, action) {
     const t = document.createElement("div");
     t.className = "toast" + (kind ? " " + kind : "");
-    t.textContent = msg;
-    document.getElementById("toast-area").appendChild(t);
-    setTimeout(() => t.remove(), 2800);
+    const span = document.createElement("span");
+    span.textContent = msg;
+    t.appendChild(span);
+    if (action) {
+      const b = document.createElement("button");
+      b.className = "toast-action";
+      b.textContent = action.label;
+      b.addEventListener("click", () => { t.remove(); action.fn(); });
+      t.appendChild(b);
+    }
+    const area = document.getElementById("toast-area");
+    area.appendChild(t);
+    while (area.children.length > 3) area.firstChild.remove();
+    setTimeout(() => t.remove(), action ? 6000 : 2800);
   }
 
   function debounce(fn, ms) {
-    let h;
-    return (...a) => { clearTimeout(h); h = setTimeout(() => fn(...a), ms); };
+    let h = null;
+    const d = (...a) => { clearTimeout(h); h = setTimeout(() => { h = null; fn(...a); }, ms); };
+    d.flush = () => { if (h !== null) { clearTimeout(h); h = null; fn(); } };
+    return d;
   }
 
+  // localStorage can throw (privacy modes, sandboxed frames, quota) — never let that take the app down
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { console.error(e); return false; } },
+    remove(k) { try { localStorage.removeItem(k); } catch {} }
+  };
+
   // -------------------- Demo / Default State --------------------
+  // The example history used throughout the Microscope book's setup chapter
   function makeDemoState() {
     const p1 = { id: uid("pl"), name: "Dora", color: DEFAULT_PLAYER_COLORS[0] };
     const p2 = { id: uid("pl"), name: "Ken",  color: DEFAULT_PLAYER_COLORS[1] };
     const p3 = { id: uid("pl"), name: "Mira", color: DEFAULT_PLAYER_COLORS[2] };
     return {
-      version: 1,
+      version: STATE_VERSION,
       bigPicture: "Mankind leaves the sick Earth behind and spreads out to the stars.",
       palette: {
-        yes: [{ id: uid("pa"), text: "Aliens as mystery, not antagonists" }],
-        no:  [{ id: uid("pa"), text: "Faster-than-light communication" }]
+        yes: [{ id: uid("pa"), text: "Aliens" }],
+        no:  [{ id: uid("pa"), text: "Habitable worlds" }, { id: uid("pa"), text: "Communication with aliens" }]
       },
       legacies: [],
       players: [p1, p2, p3],
-      round: {
-        number: 1,
-        lensPlayerId: p1.id,
-        phase: "focus",
-        currentFocus: null,
-        focusHistory: []
-      },
+      round: { number: 1, lensPlayerId: p1.id, phase: "focus", turn: 0, currentFocus: null, focusHistory: [] },
       timeline: {
         periods: [
           {
             id: uid("pe"),
-            name: "MANKIND MAKES NEW LIFE AMONG THE STARS",
-            description: "Earth is dying but humanity unites, pooling every resource to reach for new homes among the stars. A time of desperate hope.",
+            name: "Mankind makes new life among the stars",
+            description: "Earth is in sad shape, but mankind unites to face the challenge and make a new life among the stars. It's not easy, but it's a time of hope and unity.",
             tone: "light",
             bookend: "start",
             focusedInRound: null,
             events: [
               {
                 id: uid("ev"),
-                name: "Survey ship Meadowlark discovers the Dyson Sphere",
-                description: "A deep-range survey crew finds an impossible structure orbiting a dim red star.",
+                name: "Survey ship “Meadowlark” discovers the sphere",
+                description: "A deep-range survey crew finds an impossible alien structure enclosing a distant star, vast enough to house billions.",
                 tone: "light",
                 focusedInRound: null,
-                scenes: []
+                scenes: [
+                  {
+                    id: uid("sc"),
+                    question: "Why does the Meadowlark's captain keep the discovery secret?",
+                    mode: "played",
+                    setting: "The Meadowlark's bridge, the night the sphere first fills the long-range scanners.",
+                    required: "The captain",
+                    banned: "Anyone from Earth",
+                    answer: "",
+                    tone: "light",
+                    focusedInRound: null
+                  }
+                ]
               }
             ]
           },
           {
             id: uid("pe"),
-            name: "UNIFIERS CONQUER MULTIPLE STAR SYSTEMS",
-            description: "A rising movement argues the scattered colonies must be brought back under one rule. It is not gentle.",
-            tone: "dark",
+            name: "Mass settlement of the alien Dyson sphere",
+            description: "Colony fleets pour into the empty alien structure. Its builders are long gone, but its sky-wide habitats give humanity room to grow.",
+            tone: "light",
             bookend: null,
             focusedInRound: null,
             events: [
               {
                 id: uid("ev"),
                 name: "Solar flares destroy human settlements",
-                description: "The star of Veilholm erupts; three seedling colonies are lost.",
+                description: "The sphere's star erupts. Its shielding fails across a whole quadrant, and the settlements there burn.",
                 tone: "dark",
                 focusedInRound: null,
                 scenes: []
@@ -735,8 +864,17 @@ body.zoom-overview .card--period { min-height: 160px; }
           },
           {
             id: uid("pe"),
-            name: "HUMANITY STAGNATES, ISOLATED AND ALONE",
-            description: "Without FTL to bind them, the branches of humanity drift — each alone in its own sky.",
+            name: "“Unifiers” conquer multiple star systems",
+            description: "A rising movement argues the scattered colonies must be brought back under one rule. It is not gentle.",
+            tone: "dark",
+            bookend: null,
+            focusedInRound: null,
+            events: []
+          },
+          {
+            id: uid("pe"),
+            name: "Humanity stagnates, isolated & alone",
+            description: "Humanity is scattered across a myriad of star systems with no central connection or core identity. Isolated and alone, humanity fades into stagnation.",
             tone: "dark",
             bookend: "end",
             focusedInRound: null,
@@ -747,84 +885,193 @@ body.zoom-overview .card--period { min-height: 160px; }
     };
   }
 
+  function makeBookend(which) {
+    return {
+      id: uid("pe"),
+      name: which === "start" ? BOOKEND_START_NAME : BOOKEND_END_NAME,
+      description: "",
+      tone: which === "start" ? "light" : "dark",
+      bookend: which,
+      focusedInRound: null,
+      events: []
+    };
+  }
+
   function emptyState() {
     return {
-      version: 1,
+      version: STATE_VERSION,
       bigPicture: "",
       palette: { yes: [], no: [] },
       legacies: [],
       players: [],
-      round: { number: 1, lensPlayerId: null, phase: "focus", currentFocus: null, focusHistory: [] },
-      timeline: {
-        periods: [
-          { id: uid("pe"), name: "START", description: "", tone: "light", bookend: "start", focusedInRound: null, events: [] },
-          { id: uid("pe"), name: "END",   description: "", tone: "dark",  bookend: "end",   focusedInRound: null, events: [] }
-        ]
-      }
+      round: { number: 1, lensPlayerId: null, phase: "setup", turn: 0, currentFocus: null, focusHistory: [] },
+      timeline: { periods: [makeBookend("start"), makeBookend("end")] }
     };
+  }
+
+  // Coerce anything loaded from storage or an imported file into a well-formed state and make it current.
+  // Everything here ends up in innerHTML / attributes, so ids, tones and colors are whitelisted.
+  function adoptState(raw) {
+    const s = raw && typeof raw === "object" ? raw : {};
+    const seen = new Set();
+    const arr = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
+    const str = (v) => (typeof v === "string" ? v : v == null ? "" : String(v));
+    const id = (v, prefix) => {
+      let out = typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v) ? v : uid(prefix);
+      while (seen.has(out)) out = uid(prefix);
+      seen.add(out);
+      return out;
+    };
+    const ref = (v) => (typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v) ? v : null);
+    const tone = (v) => (v === "dark" ? "dark" : "light");
+    const round = (v) => (Number.isInteger(v) && v > 0 ? v : null);
+    const color = (v, i) => (typeof v === "string" && /^#[0-9a-fA-F]{3,8}$/.test(v) ? v : DEFAULT_PLAYER_COLORS[i % DEFAULT_PLAYER_COLORS.length]);
+
+    const players = arr(s.players).map((p, i) => ({ id: id(p.id, "pl"), name: str(p.name).trim() || "Player " + (i + 1), color: color(p.color, i) }));
+    const playerIds = new Set(players.map((p) => p.id));
+    const owner = (v) => (ref(v) && playerIds.has(v) ? v : null);
+
+    const pal = s.palette && typeof s.palette === "object" ? s.palette : {};
+    const palItems = (list) => arr(list).map((it) => ({ id: id(it.id, "pa"), text: str(it.text) })).filter((it) => it.text.trim());
+
+    const tl = s.timeline && typeof s.timeline === "object" ? s.timeline : {};
+    const periods = arr(tl.periods).map((p) => ({
+      id: id(p.id, "pe"),
+      name: str(p.name),
+      description: str(p.description),
+      tone: tone(p.tone),
+      bookend: null,
+      focusedInRound: round(p.focusedInRound),
+      events: arr(p.events).map((e) => ({
+        id: id(e.id, "ev"),
+        name: str(e.name),
+        description: str(e.description),
+        tone: tone(e.tone),
+        focusedInRound: round(e.focusedInRound),
+        scenes: arr(e.scenes).map((sc) => ({
+          id: id(sc.id, "sc"),
+          question: str(sc.question),
+          mode: sc.mode === "dictated" ? "dictated" : "played",
+          setting: str(sc.setting),
+          required: str(sc.required),
+          banned: str(sc.banned),
+          answer: str(sc.answer),
+          tone: tone(sc.tone),
+          focusedInRound: round(sc.focusedInRound)
+        }))
+      }))
+    }));
+
+    const r = s.round && typeof s.round === "object" ? s.round : {};
+    const focusOf = (f, fallbackRound) => (f && typeof f === "object" && str(f.text).trim()
+      ? { text: str(f.text).trim(), chosenByPlayerId: owner(f.chosenByPlayerId), startedAtRound: round(f.startedAtRound) || fallbackRound }
+      : null);
+    const number = round(r.number) || 1;
+    const lens = owner(r.lensPlayerId) || (players[0] ? players[0].id : null);
+
+    const out = {
+      version: STATE_VERSION,
+      bigPicture: str(s.bigPicture),
+      palette: { yes: palItems(pal.yes), no: palItems(pal.no) },
+      legacies: arr(s.legacies).map((l) => ({ id: id(l.id, "lg"), text: str(l.text), ownerPlayerId: owner(l.ownerPlayerId) })).filter((l) => l.text.trim()),
+      players,
+      round: {
+        number,
+        lensPlayerId: lens,
+        phase: PHASES.includes(r.phase) ? r.phase : "focus",
+        turn: Number.isInteger(r.turn) && r.turn >= 0 ? r.turn : 0,
+        currentFocus: focusOf(r.currentFocus, number),
+        focusHistory: arr(r.focusHistory).map((f) => focusOf(f, 1)).filter(Boolean)
+      },
+      timeline: { periods }
+    };
+    state = out;
+    ensureBookends();
+    return out;
   }
 
   // -------------------- State & Persistence --------------------
   let state;
   let activeSlot = 1;
-  const ui = { zoom: "detail", activeSheet: null, touch: false };
+  const ui = { zoom: "detail", activeSheet: null, touch: false, historyOpen: false, dragging: false, lastDragEnd: 0 };
 
   const slotKey = (i) => STORAGE_PREFIX + "slot:" + i;
   const metaKey = () => STORAGE_PREFIX + "meta";
   const activeKey = () => STORAGE_PREFIX + "activeSlot";
+  const zoomKey = () => STORAGE_PREFIX + "zoom";
 
   function loadSlot(i) {
-    const raw = localStorage.getItem(slotKey(i));
+    const raw = store.get(slotKey(i));
     if (!raw) return null;
-    try { return JSON.parse(raw); } catch { return null; }
+    try {
+      const d = JSON.parse(raw);
+      return d && typeof d === "object" && d.state ? d : null;
+    } catch { return null; }
   }
-  function saveSlot(i, label) {
-    const existing = getSlotMeta(i);
-    const payload = {
-      label: label || (existing && existing.label) || ("Slot " + i),
-      savedAt: now(),
-      state
-    };
-    localStorage.setItem(slotKey(i), JSON.stringify(payload));
+  function autoLabel(st) {
+    const bp = (st.bigPicture || "").trim();
+    return bp ? (bp.length > 48 ? bp.slice(0, 46).trimEnd() + "…" : bp) : "Untitled game";
   }
+  // Slots the player never named are labelled after their Big Picture (older saves: only the "Slot N" default)
+  const isAutoLabelled = (d) => (typeof d.labelAuto === "boolean" ? d.labelAuto : /^Slot \d+$/.test(d.label || ""));
+  // label: a string is a user-chosen name; null names the slot after its Big Picture; undefined keeps the slot's current naming
+  function writeSlot(i, st, label) {
+    const existing = loadSlot(i);
+    const labelAuto = typeof label === "string" ? false : label === null || !existing ? true : isAutoLabelled(existing);
+    const finalLabel = labelAuto ? autoLabel(st) : typeof label === "string" ? label : existing.label;
+    return store.set(slotKey(i), JSON.stringify({ label: finalLabel, labelAuto, savedAt: now(), state: st }));
+  }
+  function saveSlot(i, label) { return writeSlot(i, state, label); }
   function getSlotMeta(i) {
     const d = loadSlot(i);
     if (!d) return null;
-    return { label: d.label, savedAt: d.savedAt };
+    return { label: d.label || "Untitled game", savedAt: d.savedAt };
   }
-  function clearSlot(i) { localStorage.removeItem(slotKey(i)); }
+  function clearSlot(i) { store.remove(slotKey(i)); }
 
+  let saveWarned = false;
   const autosave = debounce(() => {
-    try { saveSlot(activeSlot); } catch (e) { console.error(e); }
+    if (!saveSlot(activeSlot) && !saveWarned) {
+      saveWarned = true;
+      toast("Couldn't save in this browser — use Export ▸ JSON to keep a copy", "err");
+    }
   }, 300);
 
+  function commit() { autosave(); renderAll(); }
+
   function boot() {
-    const metaRaw = localStorage.getItem(metaKey());
-    const firstRun = !metaRaw;
-    const savedActive = parseInt(localStorage.getItem(activeKey()) || "1", 10);
+    const firstRun = !store.get(metaKey());
+    const savedActive = parseInt(store.get(activeKey()) || "1", 10);
     activeSlot = savedActive >= 1 && savedActive <= SLOT_COUNT ? savedActive : 1;
 
     const slotData = loadSlot(activeSlot);
-    if (slotData && slotData.state) {
-      state = slotData.state;
+    if (slotData) {
+      adoptState(slotData.state);
     } else if (firstRun) {
       state = makeDemoState();
-      saveSlot(1, "Demo: Mankind in the Stars");
+      saveSlot(activeSlot, "Example: Mankind among the stars");
       document.getElementById("welcome-banner").classList.remove("hidden");
     } else {
       state = emptyState();
     }
 
-    if (firstRun) {
-      localStorage.setItem(metaKey(), JSON.stringify({ firstRun: false, since: now() }));
-    }
-    localStorage.setItem(activeKey(), String(activeSlot));
+    if (firstRun) store.set(metaKey(), JSON.stringify({ firstRun: false, since: now() }));
+    store.set(activeKey(), String(activeSlot));
 
     ui.touch = matchMedia("(pointer: coarse)").matches;
     if (ui.touch) document.body.classList.add("is-touch");
+    if (store.get(zoomKey()) === "overview") setZoom("overview");
+
+    if (typeof Sortable === "undefined") {
+      setTimeout(() => toast("Drag-and-drop couldn't load (offline?) — use the ＋ buttons instead", "err"), 300);
+    }
 
     renderAll();
     wireEvents();
+
+    // Never lose the last edit to the autosave debounce when the tab closes
+    window.addEventListener("pagehide", () => autosave.flush());
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") autosave.flush(); });
   }
 
   // -------------------- Lookups / Mutations --------------------
@@ -846,73 +1093,210 @@ body.zoom-overview .card--period { min-height: 160px; }
     return null;
   }
   function findPlayer(id) { return state.players.find((p) => p.id === id); }
+  function findPaletteItem(id) {
+    for (const side of ["yes", "no"]) {
+      const it = state.palette[side].find((x) => x.id === id);
+      if (it) return { side, item: it };
+    }
+    return null;
+  }
 
   function makeBlankNode(type) {
     if (type === "period") return { id: uid("pe"), name: "New Period", description: "", tone: "light", bookend: null, focusedInRound: roundOrNull(), events: [] };
     if (type === "event")  return { id: uid("ev"), name: "New Event",  description: "", tone: "light", focusedInRound: roundOrNull(), scenes: [] };
-    if (type === "scene")  return { id: uid("sc"), question: "New Scene question…", setting: "", answer: "", tone: "light", focusedInRound: roundOrNull() };
+    if (type === "scene")  return { id: uid("sc"), question: "New Scene question…", mode: "played", setting: "", required: "", banned: "", answer: "", tone: "light", focusedInRound: roundOrNull() };
   }
 
+  // Cards made while a Focus is active are highlighted for the rest of that round
   function roundOrNull() {
     return state.round && state.round.currentFocus ? state.round.number : null;
   }
 
   function insertPeriodAt(node, index) {
     const periods = state.timeline.periods;
-    const minIdx = 1;
-    const maxIdx = periods.length - 1;
-    const clamped = Math.max(minIdx, Math.min(maxIdx, index));
+    const clamped = Math.max(1, Math.min(periods.length - 1, index));
     periods.splice(clamped, 0, node);
   }
   function insertEventAt(periodId, node, index) {
     const period = findPeriod(periodId);
-    if (!period) return;
+    if (!period) return false;
     const clamped = Math.max(0, Math.min(period.events.length, index));
     period.events.splice(clamped, 0, node);
+    return true;
   }
   function insertSceneAt(eventId, node, index) {
     const ctx = findEventCtx(eventId);
-    if (!ctx) return;
+    if (!ctx) return false;
     const clamped = Math.max(0, Math.min(ctx.event.scenes.length, index));
     ctx.event.scenes.splice(clamped, 0, node);
+    return true;
   }
 
   function deletePeriod(id) {
     const idx = state.timeline.periods.findIndex((p) => p.id === id);
-    if (idx === -1) return;
-    if (state.timeline.periods[idx].bookend) { toast("Bookends can't be deleted", "err"); return; }
+    if (idx === -1) return false;
+    if (state.timeline.periods[idx].bookend) { toast("Bookends can't be deleted", "err"); return false; }
     state.timeline.periods.splice(idx, 1);
+    return true;
   }
   function deleteEvent(id) {
     for (const p of state.timeline.periods) {
       const i = p.events.findIndex((e) => e.id === id);
-      if (i !== -1) { p.events.splice(i, 1); return; }
+      if (i !== -1) { p.events.splice(i, 1); return true; }
     }
+    return false;
   }
   function deleteScene(id) {
     for (const p of state.timeline.periods) {
       for (const e of p.events) {
         const i = e.scenes.findIndex((s) => s.id === id);
-        if (i !== -1) { e.scenes.splice(i, 1); return; }
+        if (i !== -1) { e.scenes.splice(i, 1); return true; }
       }
     }
+    return false;
+  }
+  function deleteCard(kind, id) {
+    if (kind === "period") return deletePeriod(id);
+    if (kind === "event") return deleteEvent(id);
+    if (kind === "scene") return deleteScene(id);
+    return false;
   }
 
   function ensureBookends() {
     const ps = state.timeline.periods;
     if (ps.length < 2) {
-      ps.unshift({ id: uid("pe"), name: "START", description: "", tone: "light", bookend: "start", focusedInRound: null, events: [] });
-      ps.push({ id: uid("pe"), name: "END", description: "", tone: "dark", bookend: "end", focusedInRound: null, events: [] });
+      ps.unshift(makeBookend("start"));
+      ps.push(makeBookend("end"));
     }
     ps[0].bookend = "start";
     ps[ps.length - 1].bookend = "end";
     for (let i = 1; i < ps.length - 1; i++) ps[i].bookend = null;
   }
 
-  function markFocused(node) {
-    if (state.round.currentFocus) {
-      node.focusedInRound = state.round.number;
+  function allEvents() {
+    const out = [];
+    state.timeline.periods.forEach((p) => p.events.forEach((e) => out.push({ e, p })));
+    return out;
+  }
+
+  // -------------------- Undo --------------------
+  // Destructive actions skip the "are you sure?" dialog and offer a one-tap Undo instead
+  function undoable(label, fn) {
+    const snapshot = JSON.stringify(state);
+    if (fn() === false) return;
+    commit();
+    toast(label, null, {
+      label: "Undo",
+      fn: () => { adoptState(JSON.parse(snapshot)); commit(); toast("Undone", "ok"); }
+    });
+  }
+
+  function removeCard(kind, id) {
+    let label = "Deleted " + { period: "Period", event: "Event", scene: "Scene" }[kind];
+    if (kind === "period") {
+      const p = findPeriod(id);
+      if (p && p.events.length) label = `Deleted Period and its ${plural(p.events.length, "Event")}`;
+    } else if (kind === "event") {
+      const ctx = findEventCtx(id);
+      if (ctx && ctx.event.scenes.length) label = `Deleted Event and its ${plural(ctx.event.scenes.length, "Scene")}`;
     }
+    undoable(label, () => deleteCard(kind, id));
+  }
+
+  function removePlayer(id) {
+    const p = findPlayer(id);
+    if (!p) return;
+    undoable(`Removed ${p.name}`, () => {
+      const idx = state.players.findIndex((x) => x.id === id);
+      state.players.splice(idx, 1);
+      if (state.round.lensPlayerId === id) {
+        state.round.lensPlayerId = state.players.length ? state.players[idx % state.players.length].id : null;
+      }
+      state.legacies.forEach((l) => { if (l.ownerPlayerId === id) l.ownerPlayerId = null; });
+      if (state.round.turn >= state.players.length) state.round.turn = Math.max(0, state.players.length - 1);
+    });
+  }
+
+  // -------------------- Round helpers --------------------
+  // Players are listed in seating order: play goes down the list ("to the left"),
+  // the player above the Lens (wrapping) is "to the right of the Lens".
+  function playerFromLens(offset) {
+    const ps = state.players;
+    if (!ps.length) return null;
+    const li = Math.max(0, ps.findIndex((p) => p.id === state.round.lensPlayerId));
+    return ps[(((li + offset) % ps.length) + ps.length) % ps.length];
+  }
+  function currentActor() {
+    const r = state.round;
+    if (r.phase === "focus" || r.phase === "finish") return playerFromLens(0);
+    if (r.phase === "play") return playerFromLens(r.turn || 0);
+    if (r.phase === "legacy") return playerFromLens(-1);
+    return null;
+  }
+  function playerNameHtml(p, fallback) {
+    return p ? `<b>${escapeHtml(p.name)}</b>` : fallback;
+  }
+
+  function setupChecklist() {
+    const ps = state.timeline.periods;
+    const isDescribed = (p, defaultName) => !!(p.description.trim() || (p.name.trim() && p.name !== defaultName));
+    const bookendsDone = isDescribed(ps[0], BOOKEND_START_NAME) && isDescribed(ps[ps.length - 1], BOOKEND_END_NAME);
+    const created = ps.length - 2 + ps.reduce((n, p) => n + p.events.length, 0);
+    return [
+      { done: state.players.length > 0, act: "add-player", text: "Add the players, in seating order" },
+      { done: !!state.bigPicture.trim(), act: "big-picture", text: "Big Picture: one sentence for the whole history" },
+      { done: bookendsDone, act: "edit-start", text: "Bookends: describe the Start and End Periods, and pick each one's Tone" },
+      { done: state.palette.yes.length + state.palette.no.length > 0, act: "add-yes", text: "Palette: take turns adding a Yes or No (optional)" },
+      { done: state.players.length > 0 && created >= state.players.length, act: null, text: "First Pass: each player adds one Period or Event" }
+    ];
+  }
+
+  function stepHintHtml() {
+    const r = state.round;
+    const lens = playerNameHtml(playerFromLens(0), "The Lens");
+    const actor = playerNameHtml(currentActor(), "The next player");
+    const n = state.players.length;
+    let body = "";
+    if (r.phase === "setup") {
+      body = `<ul class="setup-list">${setupChecklist().map((it) =>
+        `<li class="${it.done ? "done" : ""}">${it.act ? `<a href="#" data-ui-act="${it.act}">${escapeHtml(it.text)}</a>` : escapeHtml(it.text)}</li>`).join("")}</ul>
+        <div style="margin-top:6px;">Then press <b>Start ▶</b> to begin the first Focus.</div>`;
+    } else if (r.phase === "focus") {
+      body = `${lens}, the Lens, declares the Focus: the part of history to explore this round. A small, concrete Focus (a person, a place, an incident) works best.`;
+    } else if (r.phase === "play") {
+      body = !r.turn
+        ? `${lens}, the Lens, goes first: make a Period, Event or Scene, or two nested things (a Period with an Event in it, or an Event with a Scene in it).`
+        : `${actor} makes one Period, Event or Scene that relates to the Focus.`;
+      if (n) body += ` <span class="fh-meta">(turn ${Math.min((r.turn || 0) + 1, n)} of ${n})</span>`;
+    } else if (r.phase === "finish") {
+      body = `${lens}, the Lens, gets the last word: one more Period, Event or Scene, or two nested things.`;
+    } else if (r.phase === "legacy") {
+      body = `${actor}, to the right of the Lens, makes something from this Focus a Legacy, then creates an Event or dictated Scene about any Legacy.`;
+    }
+    return `<div class="step-hint"><span class="step-name">${escapeHtml(PHASE_LABELS[r.phase])}</span>${body}</div>`;
+  }
+
+  function roundPanelHtml() {
+    const r = state.round;
+    const focus = r.currentFocus;
+    let focusHtml;
+    if (focus) {
+      const by = findPlayer(focus.chosenByPlayerId);
+      focusHtml = `<div class="focus-text">“${escapeHtml(focus.text)}”</div>
+        <div class="focus-meta">Focus chosen by ${escapeHtml(by ? by.name : "—")} · Round ${focus.startedAtRound}</div>`;
+    } else {
+      focusHtml = `<div class="focus-empty">${r.phase === "setup" ? "No Focus during setup." : "No Focus declared yet."}</div>`;
+    }
+    const hist = r.focusHistory;
+    const histHtml = hist.length ? `
+      <details class="focus-history"${ui.historyOpen ? " open" : ""}>
+        <summary>Past Foci (${hist.length})</summary>
+        <ol>${hist.map((h) => {
+          const by = findPlayer(h.chosenByPlayerId);
+          return `<li>${escapeHtml(h.text)} <span class="fh-meta">R${h.startedAtRound}${by ? " · " + escapeHtml(by.name) : ""}</span></li>`;
+        }).join("")}</ol>
+      </details>` : "";
+    return stepHintHtml() + focusHtml + histHtml;
   }
 
   // -------------------- Rendering --------------------
@@ -926,7 +1310,9 @@ body.zoom-overview .card--period { min-height: 160px; }
   }
 
   function renderHeader() {
-    document.getElementById("big-picture-text").textContent = state.bigPicture || "Click to set Big Picture…";
+    document.getElementById("big-picture-text").textContent = state.bigPicture || "Click to set the Big Picture…";
+    document.getElementById("print-title").textContent = state.bigPicture || "Microscope";
+    document.getElementById("print-sub").textContent = `Microscope history · ${plural(state.timeline.periods.length, "Period")} · ${ymd()}`;
     document.getElementById("round-num").textContent = state.round.number;
 
     const lensSel = document.getElementById("lens-select");
@@ -934,9 +1320,19 @@ body.zoom-overview .card--period { min-height: 160px; }
       ? state.players.map((p) => `<option value="${p.id}"${p.id === state.round.lensPlayerId ? " selected" : ""}>${escapeHtml(p.name)}</option>`).join("")
       : `<option value="">(no players)</option>`;
 
+    const phase = state.round.phase;
     document.querySelectorAll(".phase-step").forEach((el) => {
-      el.classList.toggle("active", el.dataset.phase === state.round.phase);
+      el.classList.toggle("active", el.dataset.phase === phase);
+      if (el.dataset.phase === "setup") el.classList.toggle("hidden", phase !== "setup");
     });
+
+    const actor = currentActor();
+    document.getElementById("now-chip").innerHTML = phase === "setup"
+      ? `<span style="color:var(--ink-dim);">Now:</span> everyone`
+      : actor ? `<span style="color:var(--ink-dim);">Now:</span><span class="player-swatch" style="background:${actor.color}"></span>${escapeHtml(actor.name)}` : "";
+
+    document.getElementById("next-phase-btn").textContent =
+      phase === "setup" ? "Start ▶" : phase === "legacy" ? "New Lens ▶" : "Next ▶";
   }
 
   function renderTimeline() {
@@ -946,7 +1342,7 @@ body.zoom-overview .card--period { min-height: 160px; }
 
     state.timeline.periods.forEach((p, idx) => {
       if (idx > 0) {
-        parts.push(`<div class="insert-slot no-drag" data-insert-period-at="${idx}" title="Insert Period here"><div class="plus">+</div></div>`);
+        parts.push(`<div class="insert-slot no-drag" data-insert-period-at="${idx}" title="Insert a Period here"><div class="plus">+</div></div>`);
       }
       const bookendTag = p.bookend === "start" ? `<div class="bookend-tag">◀ START</div>` :
                         p.bookend === "end"    ? `<div class="bookend-tag">END ▶</div>` : "";
@@ -957,13 +1353,13 @@ body.zoom-overview .card--period { min-height: 160px; }
 
       parts.push(`
         <div class="period-column" data-period-id="${p.id}">
-          <div class="card card--period tone-${p.tone}${focusedCls}${bookendCls}" data-card-id="${p.id}" data-card-type="period">
+          <div class="card card--period tone-${p.tone}${focusedCls}${bookendCls}" data-card-id="${p.id}" data-card-type="period" tabindex="0" role="button" aria-label="Period: ${escapeHtml(p.name)} (${p.tone})">
             <div class="card-header">
-              <span class="tone-dot tone-dot--${p.tone}" title="${p.tone}"></span>
+              <span class="tone-dot tone-dot--${p.tone}" title="${p.tone === "dark" ? "Dark" : "Light"}"></span>
               <span class="period-title title">${escapeHtml(p.name)}</span>
               <span class="card-actions">
-                <button class="no-drag" data-action="edit" data-card-id="${p.id}" data-kind="period">✎</button>
-                ${!p.bookend ? `<button class="no-drag" data-action="delete" data-card-id="${p.id}" data-kind="period">✕</button>` : ""}
+                <button class="no-drag" data-action="edit" data-card-id="${p.id}" data-kind="period" aria-label="Edit" title="Edit">✎</button>
+                ${!p.bookend ? `<button class="no-drag" data-action="delete" data-card-id="${p.id}" data-kind="period" aria-label="Delete" title="Delete">✕</button>` : ""}
               </span>
             </div>
             <div class="period-desc">${escapeHtml(p.description)}</div>
@@ -984,13 +1380,13 @@ body.zoom-overview .card--period { min-height: 160px; }
     const scenes = e.scenes.map(renderSceneCard).join("");
     const addScene = `<button class="add-btn no-drag" data-action="add-scene" data-event-id="${e.id}">＋ Scene</button>`;
     return `
-      <div class="card card--event tone-${e.tone}${focusedCls}" data-card-id="${e.id}" data-card-type="event">
+      <div class="card card--event tone-${e.tone}${focusedCls}" data-card-id="${e.id}" data-card-type="event" tabindex="0" role="button" aria-label="Event: ${escapeHtml(e.name)} (${e.tone})">
         <div class="card-header">
-          <span class="tone-dot tone-dot--${e.tone}"></span>
+          <span class="tone-dot tone-dot--${e.tone}" title="${e.tone === "dark" ? "Dark" : "Light"}"></span>
           <span class="event-title title">${escapeHtml(e.name)}</span>
           <span class="card-actions">
-            <button class="no-drag" data-action="edit" data-card-id="${e.id}" data-kind="event">✎</button>
-            <button class="no-drag" data-action="delete" data-card-id="${e.id}" data-kind="event">✕</button>
+            <button class="no-drag" data-action="edit" data-card-id="${e.id}" data-kind="event" aria-label="Edit" title="Edit">✎</button>
+            <button class="no-drag" data-action="delete" data-card-id="${e.id}" data-kind="event" aria-label="Delete" title="Delete">✕</button>
           </span>
         </div>
         ${e.description ? `<div class="event-desc">${escapeHtml(e.description)}</div>` : ""}
@@ -1002,110 +1398,114 @@ body.zoom-overview .card--period { min-height: 160px; }
   function renderSceneCard(s) {
     const currentRound = state.round.number;
     const focusedCls = s.focusedInRound === currentRound ? " focused" : "";
+    const played = s.mode !== "dictated";
+    const chars = played && (s.required || s.banned)
+      ? `<div class="scene-body">${s.required ? `<b>Required:</b> ${escapeHtml(s.required)}` : ""}${s.required && s.banned ? " · " : ""}${s.banned ? `<b>Banned:</b> ${escapeHtml(s.banned)}` : ""}</div>`
+      : "";
     const body = [
+      played ? "" : `<div class="scene-tag">Dictated</div>`,
       s.setting ? `<div class="scene-body"><b>Setting:</b> ${escapeHtml(s.setting)}</div>` : "",
+      chars,
       s.answer  ? `<div class="scene-body"><b>Answer:</b> ${escapeHtml(s.answer)}</div>` : ""
     ].join("");
     return `
-      <div class="card card--scene tone-${s.tone}${focusedCls}" data-card-id="${s.id}" data-card-type="scene">
+      <div class="card card--scene tone-${s.tone}${focusedCls}" data-card-id="${s.id}" data-card-type="scene" tabindex="0" role="button" aria-label="Scene: ${escapeHtml(s.question)} (${s.tone})">
         <div class="card-header">
-          <span class="tone-dot tone-dot--${s.tone}"></span>
+          <span class="tone-dot tone-dot--${s.tone}" title="${s.tone === "dark" ? "Dark" : "Light"}"></span>
           <span class="scene-q title">${escapeHtml(s.question)}</span>
           <span class="card-actions">
-            <button class="no-drag" data-action="edit" data-card-id="${s.id}" data-kind="scene">✎</button>
-            <button class="no-drag" data-action="delete" data-card-id="${s.id}" data-kind="scene">✕</button>
+            <button class="no-drag" data-action="edit" data-card-id="${s.id}" data-kind="scene" aria-label="Edit" title="Edit">✎</button>
+            <button class="no-drag" data-action="delete" data-card-id="${s.id}" data-kind="scene" aria-label="Delete" title="Delete">✕</button>
           </span>
         </div>
         ${body}
       </div>`;
   }
 
-  function renderSidePanel() {
-    const focus = state.round.currentFocus;
-    const fd = document.getElementById("focus-display");
-    if (focus && focus.text) {
-      const by = findPlayer(focus.chosenByPlayerId);
-      fd.innerHTML = `
-        <div class="focus-text">"${escapeHtml(focus.text)}"</div>
-        <div class="focus-meta">Chosen by ${escapeHtml(by ? by.name : "—")} · Round ${focus.startedAtRound}</div>`;
-    } else {
-      fd.innerHTML = `<div class="focus-empty">No Focus set. Click Edit to declare one.</div>`;
-    }
+  const emptyNote = (text) => `<div style="font-size:11px;color:var(--ink-dim);">${text}</div>`;
 
-    document.getElementById("palette-yes-list").innerHTML = state.palette.yes
-      .map((it) => `<div class="palette-item"><span>${escapeHtml(it.text)}</span><span class="x" data-palette-del="yes" data-id="${it.id}">✕</span></div>`).join("") || `<div style="font-size:11px;color:var(--ink-dim);">—</div>`;
-    document.getElementById("palette-no-list").innerHTML = state.palette.no
-      .map((it) => `<div class="palette-item"><span>${escapeHtml(it.text)}</span><span class="x" data-palette-del="no" data-id="${it.id}">✕</span></div>`).join("") || `<div style="font-size:11px;color:var(--ink-dim);">—</div>`;
-
-    document.getElementById("legacies-list").innerHTML = state.legacies.length
-      ? state.legacies.map((l) => {
-          const owner = findPlayer(l.ownerPlayerId);
-          const ownerName = owner ? owner.name : "—";
-          const swatch = owner ? `<span class="player-swatch" style="background:${owner.color}"></span>` : "";
-          return `<div class="legacy-item">${swatch}<span>${escapeHtml(l.text)}</span><span class="legacy-owner">${escapeHtml(ownerName)}</span><span class="x" data-legacy-del="${l.id}">✕</span></div>`;
-        }).join("")
-      : `<div style="font-size:11px;color:var(--ink-dim);">No legacies yet. Claim one after a Focus.</div>`;
-
-    document.getElementById("players-list").innerHTML = state.players.length
-      ? state.players.map((p) => {
-          const isLens = p.id === state.round.lensPlayerId;
-          return `<div class="player-item${isLens ? " lens" : ""}">
-            <span class="player-swatch" style="background:${p.color}"></span>
-            <span>${escapeHtml(p.name)}</span>
-            <span class="x" data-player-del="${p.id}">✕</span>
-          </div>`;
-        }).join("")
-      : `<div style="font-size:11px;color:var(--ink-dim);">No players yet. Add some.</div>`;
+  function paletteListHtml(side) {
+    return state.palette[side].map((it) =>
+      `<div class="palette-item"><span class="txt" data-edit-palette="${it.id}" title="Edit">${escapeHtml(it.text)}</span><button class="x no-drag" data-palette-del="${side}" data-id="${it.id}" aria-label="Remove" title="Remove">✕</button></div>`
+    ).join("") || emptyNote("—");
   }
 
-  function renderMobileSheets() {
-    document.getElementById("sheet-tray-contents").innerHTML = `
-      <div class="tray-card" data-card-type="period">＋ Period<span class="hint">tall card, a chunk of time</span></div>
-      <div class="tray-card" data-card-type="event">＋ Event<span class="hint">wide, inside a Period</span></div>
-      <div class="tray-card" data-card-type="scene">＋ Scene<span class="hint">inside an Event</span></div>
-      <p style="color:var(--ink-dim);font-size:12px;margin-top:10px;">Long-press a card and drag it onto the timeline — or just tap the ＋ buttons on each period/event.</p>
-    `;
+  function legaciesHtml() {
+    return state.legacies.length
+      ? state.legacies.map((l) => {
+          const owner = findPlayer(l.ownerPlayerId);
+          const swatch = owner ? `<span class="player-swatch" style="background:${owner.color}"></span>` : "";
+          return `<div class="legacy-item">${swatch}<span class="txt" data-edit-legacy="${l.id}" title="Edit">${escapeHtml(l.text)}</span><span class="legacy-owner">${escapeHtml(owner ? owner.name : "unclaimed")}</span><button class="x no-drag" data-legacy-del="${l.id}" aria-label="Remove" title="Remove">✕</button></div>`;
+        }).join("")
+      : emptyNote("No Legacies yet. One is chosen at the end of each Focus.");
+  }
 
-    const f = state.round.currentFocus;
+  function playersHtml() {
+    return state.players.length
+      ? state.players.map((p) => {
+          const isLens = p.id === state.round.lensPlayerId;
+          return `<div class="player-item${isLens ? " lens" : ""}" data-player-id="${p.id}">
+            <span class="player-swatch" style="background:${p.color}"></span>
+            <span class="txt" data-edit-player="${p.id}" title="Edit">${escapeHtml(p.name)}</span>
+            <button class="x no-drag" data-player-del="${p.id}" aria-label="Remove" title="Remove">✕</button>
+          </div>`;
+        }).join("")
+      : emptyNote("No players yet. Add everyone at the table.");
+  }
+
+  function renderSidePanel() {
+    document.getElementById("round-display").innerHTML = roundPanelHtml();
+    document.getElementById("set-focus-btn").textContent = state.round.currentFocus ? "Edit Focus" : "Set Focus";
+    document.getElementById("clear-focus-hl").classList.toggle("hidden", !hasHighlights());
+    document.getElementById("palette-yes-list").innerHTML = paletteListHtml("yes");
+    document.getElementById("palette-no-list").innerHTML = paletteListHtml("no");
+    document.getElementById("legacies-list").innerHTML = legaciesHtml();
+    document.getElementById("players-list").innerHTML = playersHtml();
+  }
+
+  const TRAY_CARDS_HTML = `
+    <div class="tray-card" data-card-type="period" tabindex="0" role="button">＋ Period<span class="hint">tall card, a chunk of time</span></div>
+    <div class="tray-card" data-card-type="event" tabindex="0" role="button">＋ Event<span class="hint">wide, inside a Period</span></div>
+    <div class="tray-card" data-card-type="scene" tabindex="0" role="button">＋ Scene<span class="hint">inside an Event</span></div>`;
+
+  function renderMobileSheets() {
+    document.getElementById("sheet-tray-contents").innerHTML = TRAY_CARDS_HTML + `
+      <p style="color:var(--ink-dim);font-size:12px;margin-top:10px;">Tap a card to add it, or long-press and drag it onto the timeline.</p>
+      <div class="credit">Microscope is a game by Ben Robbins, published by <a href="https://www.lamemage.com/microscope/" target="_blank" rel="noopener">Lame Mage Productions</a>. This is an unofficial companion.</div>`;
+
     document.getElementById("sheet-focus-contents").innerHTML = `
-      <h3>Current Focus</h3>
-      <div style="margin:10px 0 12px;">${f && f.text ? `<div class="focus-text">"${escapeHtml(f.text)}"</div>` : `<div class="focus-empty">None</div>`}</div>
-      <button class="primary" id="sheet-set-focus">Set / Change Focus</button>
-      <button class="ghost" id="sheet-clear-hl" style="margin-top:8px;">Clear highlight</button>
-      <h3 style="margin-top:14px;">Round</h3>
-      <div style="font-size:13px;margin:6px 0;">Round ${state.round.number} · Phase: ${state.round.phase}</div>
-      <button class="primary" id="sheet-next-phase">Next phase ▶</button>
+      <h3 style="margin-bottom:10px;">Round ${state.round.number}</h3>
+      ${roundPanelHtml()}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+        <button class="primary" data-ui-act="next-phase">${escapeHtml(document.getElementById("next-phase-btn").textContent)}</button>
+        <button data-ui-act="set-focus">${state.round.currentFocus ? "Edit Focus" : "Set Focus"}</button>
+        ${hasHighlights() ? `<button class="ghost" data-ui-act="clear-hl">Clear highlight</button>` : ""}
+      </div>
     `;
 
     document.getElementById("sheet-palette-contents").innerHTML = `
       <h3>Palette</h3>
       <div style="display:flex;gap:8px;margin:8px 0;">
-        <button id="sheet-add-yes">+ Yes</button>
-        <button id="sheet-add-no">+ No</button>
+        <button data-ui-act="add-yes">+ Yes</button>
+        <button data-ui-act="add-no">+ No</button>
       </div>
-      <h4 style="color:var(--ok);margin-top:10px;">YES — can include</h4>
-      <div>${state.palette.yes.map((it) => `<div class="palette-item"><span>${escapeHtml(it.text)}</span><span class="x" data-palette-del="yes" data-id="${it.id}">✕</span></div>`).join("") || "<small>—</small>"}</div>
-      <h4 style="color:var(--danger);margin-top:10px;">NO — banned</h4>
-      <div>${state.palette.no.map((it) => `<div class="palette-item"><span>${escapeHtml(it.text)}</span><span class="x" data-palette-del="no" data-id="${it.id}">✕</span></div>`).join("") || "<small>—</small>"}</div>
+      <h4 style="color:var(--ok);margin:10px 0 4px;">YES — can include</h4>
+      <div>${paletteListHtml("yes")}</div>
+      <h4 style="color:var(--danger);margin:10px 0 4px;">NO — banned</h4>
+      <div>${paletteListHtml("no")}</div>
     `;
 
     document.getElementById("sheet-legacy-contents").innerHTML = `
       <h3>Legacies</h3>
-      <button id="sheet-add-legacy" class="primary" style="margin:8px 0;">+ Add Legacy</button>
-      <div>${state.legacies.map((l) => {
-        const o = findPlayer(l.ownerPlayerId);
-        return `<div class="legacy-item">${o ? `<span class="player-swatch" style="background:${o.color}"></span>` : ""}<span>${escapeHtml(l.text)}</span><span class="legacy-owner">${escapeHtml(o ? o.name : "—")}</span><span class="x" data-legacy-del="${l.id}">✕</span></div>`;
-      }).join("") || "<small>—</small>"}</div>
+      <button data-ui-act="add-legacy" class="primary" style="margin:8px 0;">+ Add Legacy</button>
+      <div>${legaciesHtml()}</div>
     `;
 
     document.getElementById("sheet-players-contents").innerHTML = `
       <h3>Players</h3>
-      <button id="sheet-add-player" class="primary" style="margin:8px 0;">+ Add Player</button>
-      <div>${state.players.map((p) => `<div class="player-item${p.id === state.round.lensPlayerId ? " lens" : ""}">
-        <span class="player-swatch" style="background:${p.color}"></span>
-        <span>${escapeHtml(p.name)}</span>
-        <span class="x" data-player-del="${p.id}">✕</span>
-      </div>`).join("") || "<small>—</small>"}</div>
+      <button data-ui-act="add-player" class="primary" style="margin:8px 0;">+ Add Player</button>
+      <div id="sheet-players-list">${playersHtml()}</div>
+      <div class="panel-note">Long-press and drag into seating order: play passes down the list.</div>
     `;
   }
 
@@ -1124,83 +1524,90 @@ body.zoom-overview .card--period { min-height: 160px; }
     fallbackTolerance: 5,
     filter: ".no-drag",
     preventOnFilter: false,
-    touchStartThreshold: 5
+    touchStartThreshold: 5,
+    onStart: markDragStart,
+    // onUnchoose also fires for a plain click, so only stamp it when a drag really started
+    onUnchoose: () => { if (ui.dragging) { ui.dragging = false; ui.lastDragEnd = Date.now(); } }
   };
+  function markDragStart() { ui.dragging = true; }
+
+  const trayType = (el) => (el.classList.contains("tray-card") ? el.dataset.cardType : null);
 
   function initSortables() {
     destroySortables();
+    if (typeof Sortable === "undefined") return;
 
     document.querySelectorAll("#tray, #sheet-tray-contents").forEach((el) => {
       sortableInstances.push(new Sortable(el, {
         ...sharedOpts,
-        group: { name: "cards-from-tray", pull: "clone", put: false },
+        group: { name: "tray", pull: "clone", put: false },
         sort: false,
-        draggable: ".tray-card"
+        draggable: ".tray-card",
+        // The mobile sheet (and its backdrop) would sit on top of the drop targets
+        onStart: () => { markDragStart(); if (ui.activeSheet) closeSheet(); }
       }));
     });
 
+    // Each list only accepts its own kind of card, from the tray or from a sibling list.
+    // NB: draggable-relative indices (old/newDraggableIndex) are used throughout — the
+    // timeline root also contains the "+" insert slots, which plain oldIndex/newIndex count.
     const timelineRoot = document.getElementById("timeline-root");
     sortableInstances.push(new Sortable(timelineRoot, {
       ...sharedOpts,
-      group: { name: "periods", put: ["cards-from-tray"] },
+      group: { name: "periods", put: (to, from, dragEl) => trayType(dragEl) === "period" },
       draggable: ".period-column",
       direction: "horizontal",
       onAdd: handleAddFromTray,
       onEnd: handlePeriodReorder
     }));
 
-    document.querySelectorAll(".events-list").forEach((el) => {
+    document.querySelectorAll("#timeline-root .events-list").forEach((el) => {
       sortableInstances.push(new Sortable(el, {
         ...sharedOpts,
-        group: { name: "events", put: ["cards-from-tray", "events"] },
+        group: { name: "events", put: (to, from, dragEl) => (trayType(dragEl) ? trayType(dragEl) === "event" : dragEl.classList.contains("card--event")) },
         draggable: ".card--event",
         onAdd: handleAddFromTray,
         onEnd: handleEventMove
       }));
     });
 
-    document.querySelectorAll(".scenes-list").forEach((el) => {
+    document.querySelectorAll("#timeline-root .scenes-list").forEach((el) => {
       sortableInstances.push(new Sortable(el, {
         ...sharedOpts,
-        group: { name: "scenes", put: ["cards-from-tray", "scenes"] },
+        group: { name: "scenes", put: (to, from, dragEl) => (trayType(dragEl) ? trayType(dragEl) === "scene" : dragEl.classList.contains("card--scene")) },
         draggable: ".card--scene",
         onAdd: handleAddFromTray,
         onEnd: handleSceneMove
       }));
     });
+
+    ["players-list", "sheet-players-list"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el || !state.players.length) return;
+      sortableInstances.push(new Sortable(el, {
+        ...sharedOpts,
+        group: { name: "players-" + id, put: false },
+        draggable: ".player-item",
+        onEnd: (evt) => {
+          if (evt.oldDraggableIndex === evt.newDraggableIndex) return;
+          const [moved] = state.players.splice(evt.oldDraggableIndex, 1);
+          state.players.splice(evt.newDraggableIndex, 0, moved);
+          autosave();
+          rerenderAfterDrag();
+        }
+      }));
+    });
   }
 
-  function handleAddFromTray(evt) {
-    const fromTray = evt.item.classList.contains("tray-card");
-    if (!fromTray) return;
-
-    const type = evt.item.dataset.cardType;
-    const newIndex = evt.newIndex;
-    const parentId = evt.to.dataset.parentId;
-    evt.item.remove();
-
-    const node = makeBlankNode(type);
-
-    if (type === "period") {
-      insertPeriodAt(node, newIndex);
-    } else if (type === "event") {
-      if (!parentId) { toast("Drop an Event inside a Period", "err"); return; }
-      insertEventAt(parentId, node, newIndex);
-    } else if (type === "scene") {
-      if (!parentId) { toast("Drop a Scene inside an Event", "err"); return; }
-      insertSceneAt(parentId, node, newIndex);
-    }
-    markFocused(node);
-    autosave();
-
-    // Defer renderAll + modal so SortableJS can finish its own cleanup
-    // first. Calling renderAll synchronously here destroys the live
-    // Sortable instance mid-event and can leave a .sortable-fallback
-    // overlay on document.body that intercepts clicks (including Save).
+  // Defer renderAll so SortableJS can finish its own cleanup first. Calling
+  // renderAll synchronously inside a Sortable callback destroys the live
+  // instance mid-event and can leave a .sortable-fallback overlay on
+  // document.body that intercepts clicks (including Save).
+  function rerenderAfterDrag(then) {
     requestAnimationFrame(() => {
       cleanupSortableLeftovers();
       renderAll();
-      openModal(type, node.id, { isNew: true });
+      if (then) then();
     });
   }
 
@@ -1209,115 +1616,179 @@ body.zoom-overview .card--period { min-height: 160px; }
       .forEach((el) => el.remove());
   }
 
+  function handleAddFromTray(evt) {
+    const type = trayType(evt.item);
+    if (!type) return;
+
+    const newIndex = evt.newDraggableIndex;
+    const parentId = evt.to.dataset.parentId;
+    evt.item.remove();
+
+    const node = makeBlankNode(type);
+    let ok = true;
+    if (type === "period") insertPeriodAt(node, newIndex);
+    else if (type === "event") ok = insertEventAt(parentId, node, newIndex);
+    else if (type === "scene") ok = insertSceneAt(parentId, node, newIndex);
+    if (!ok) { rerenderAfterDrag(); return; }
+
+    autosave();
+    rerenderAfterDrag(() => openModal(type, node.id, { isNew: true }));
+  }
+
   function handlePeriodReorder(evt) {
-    if (evt.item.classList.contains("tray-card")) return;
+    if (trayType(evt.item)) return;
 
     const periods = state.timeline.periods;
-    const fromIdx = evt.oldIndex;
-    const toIdx = evt.newIndex;
+    const fromIdx = evt.oldDraggableIndex;
+    const toIdx = evt.newDraggableIndex;
     if (fromIdx === toIdx) return;
 
     const last = periods.length - 1;
     if (fromIdx === 0 || fromIdx === last || toIdx === 0 || toIdx === last) {
-      toast("Bookends stay at the ends", "err");
-      requestAnimationFrame(() => { cleanupSortableLeftovers(); renderAll(); });
+      toast("Bookends stay at the ends of history", "err");
+      rerenderAfterDrag();
       return;
     }
     const [moved] = periods.splice(fromIdx, 1);
     periods.splice(toIdx, 0, moved);
-    ensureBookends();
     autosave();
-    requestAnimationFrame(() => { cleanupSortableLeftovers(); renderAll(); });
+    rerenderAfterDrag();
   }
 
   function handleEventMove(evt) {
-    if (evt.item.classList.contains("tray-card")) return;
-    if (evt.from === evt.to && evt.oldIndex === evt.newIndex) return;
+    if (trayType(evt.item)) return;
+    if (evt.from === evt.to && evt.oldDraggableIndex === evt.newDraggableIndex) return;
 
     const eventId = evt.item.dataset.cardId;
-    const fromParent = evt.from.dataset.parentId;
-    const toParent = evt.to.dataset.parentId;
-    if (!eventId || !fromParent || !toParent) return;
-
-    const fromPeriod = findPeriod(fromParent);
-    const toPeriod = findPeriod(toParent);
-    if (!fromPeriod || !toPeriod) return;
+    const fromPeriod = findPeriod(evt.from.dataset.parentId);
+    const toPeriod = findPeriod(evt.to.dataset.parentId);
+    if (!eventId || !fromPeriod || !toPeriod) { rerenderAfterDrag(); return; }
 
     const fromIdx = fromPeriod.events.findIndex((e) => e.id === eventId);
-    if (fromIdx === -1) return;
+    if (fromIdx === -1) { rerenderAfterDrag(); return; }
     const [moved] = fromPeriod.events.splice(fromIdx, 1);
-    const newIdx = Math.max(0, Math.min(toPeriod.events.length, evt.newIndex));
+    const newIdx = Math.max(0, Math.min(toPeriod.events.length, evt.newDraggableIndex));
     toPeriod.events.splice(newIdx, 0, moved);
     autosave();
-    requestAnimationFrame(() => { cleanupSortableLeftovers(); renderAll(); });
+    rerenderAfterDrag();
   }
 
   function handleSceneMove(evt) {
-    if (evt.item.classList.contains("tray-card")) return;
-    if (evt.from === evt.to && evt.oldIndex === evt.newIndex) return;
+    if (trayType(evt.item)) return;
+    if (evt.from === evt.to && evt.oldDraggableIndex === evt.newDraggableIndex) return;
 
     const sceneId = evt.item.dataset.cardId;
-    const fromParent = evt.from.dataset.parentId;
-    const toParent = evt.to.dataset.parentId;
-    if (!sceneId || !fromParent || !toParent) return;
-
-    const fromCtx = findEventCtx(fromParent);
-    const toCtx = findEventCtx(toParent);
-    if (!fromCtx || !toCtx) return;
+    const fromCtx = findEventCtx(evt.from.dataset.parentId);
+    const toCtx = findEventCtx(evt.to.dataset.parentId);
+    if (!sceneId || !fromCtx || !toCtx) { rerenderAfterDrag(); return; }
 
     const fromIdx = fromCtx.event.scenes.findIndex((s) => s.id === sceneId);
-    if (fromIdx === -1) return;
+    if (fromIdx === -1) { rerenderAfterDrag(); return; }
     const [moved] = fromCtx.event.scenes.splice(fromIdx, 1);
-    const newIdx = Math.max(0, Math.min(toCtx.event.scenes.length, evt.newIndex));
+    const newIdx = Math.max(0, Math.min(toCtx.event.scenes.length, evt.newDraggableIndex));
     toCtx.event.scenes.splice(newIdx, 0, moved);
     autosave();
-    requestAnimationFrame(() => { cleanupSortableLeftovers(); renderAll(); });
+    rerenderAfterDrag();
+  }
+
+  // Tapping/clicking a tray card adds one without dragging (the modal lets you pick where it goes)
+  function addFromTray(type) {
+    if (Date.now() - ui.lastDragEnd < 400) return;
+    closeSheet();
+    const node = makeBlankNode(type);
+    const ps = state.timeline.periods;
+    if (type === "period") {
+      insertPeriodAt(node, ps.length - 1);
+    } else if (type === "event") {
+      insertEventAt(ps[ps.length - 2].id, node, Infinity);
+    } else {
+      const eventId = defaultSceneEventId();
+      if (!eventId) { toast("Add an Event first — Scenes go inside Events", "err"); return; }
+      insertSceneAt(eventId, node, Infinity);
+    }
+    commit();
+    openModal(type, node.id, { isNew: true });
+    return node;
+  }
+
+  // Prefer an Event made during this round; otherwise the latest Event in the history
+  function defaultSceneEventId() {
+    const evs = allEvents();
+    if (!evs.length) return null;
+    const recent = evs.filter(({ e }) => e.focusedInRound === state.round.number && state.round.currentFocus);
+    return (recent.length ? recent[recent.length - 1] : evs[evs.length - 1]).e.id;
   }
 
   // -------------------- Modal --------------------
-  function openModal(kind, idOrNew, opts) {
+  let modalDirty = false;
+  let modalReturnFocus = null;
+  let backdropPointerDown = false;
+
+  function openModal(kind, id, opts) {
     opts = opts || {};
     const modal = document.getElementById("modal");
     const content = document.getElementById("modal-content");
     let html = "";
 
     if (kind === "period") {
-      const p = findPeriod(idOrNew);
+      const p = findPeriod(id);
       if (!p) return;
-      html = periodForm(p);
+      html = periodForm(p, opts.isNew);
     } else if (kind === "event") {
-      const ctx = findEventCtx(idOrNew);
+      const ctx = findEventCtx(id);
       if (!ctx) return;
-      html = eventForm(ctx.event, ctx.period);
+      html = eventForm(ctx.event, ctx.period, opts.isNew);
     } else if (kind === "scene") {
-      const ctx = findSceneCtx(idOrNew);
+      const ctx = findSceneCtx(id);
       if (!ctx) return;
-      html = sceneForm(ctx.scene, ctx.event);
+      html = sceneForm(ctx.scene, ctx.event, opts.isNew);
     } else if (kind === "big-picture") {
       html = bigPictureForm();
     } else if (kind === "focus") {
       html = focusForm();
-    } else if (kind === "palette-add") {
-      html = paletteAddForm(opts.side);
-    } else if (kind === "legacy-add") {
-      html = legacyAddForm();
-    } else if (kind === "player-add") {
-      html = playerAddForm();
+    } else if (kind === "palette") {
+      html = paletteForm(id, opts.side);
+    } else if (kind === "legacy") {
+      html = legacyForm(id);
+    } else if (kind === "player") {
+      html = playerForm(id);
     } else if (kind === "slots") {
       html = slotsForm();
     }
+    if (!modal.classList.contains("open")) {
+      const a = document.activeElement;
+      modalReturnFocus = a && a !== document.body ? (a.dataset.cardId ? `.card[data-card-id="${a.dataset.cardId}"]` : a.id ? "#" + a.id : null) : null;
+    }
     content.innerHTML = html;
     content.dataset.kind = kind;
-    content.dataset.id = (typeof idOrNew === "string") ? idOrNew : "";
+    content.dataset.id = typeof id === "string" ? id : "";
     content.dataset.isNew = opts.isNew ? "1" : "";
+    modalDirty = false;
     modal.classList.add("open");
 
-    setTimeout(() => {
-      const first = content.querySelector("input[type=text], textarea");
-      if (first) first.focus();
-    }, 50);
+    // Focus synchronously: iOS only raises the keyboard when focus() runs inside the tap itself
+    const first = content.querySelector("input[type=text], textarea");
+    if (first) {
+      first.focus();
+      if (opts.isNew) first.select();
+    }
   }
 
+  function hideModal() {
+    const content = document.getElementById("modal-content");
+    document.getElementById("modal").classList.remove("open");
+    content.dataset.kind = "";
+    content.dataset.id = "";
+    content.dataset.isNew = "";
+    modalDirty = false;
+    if (modalReturnFocus) {
+      const el = document.querySelector(modalReturnFocus);
+      if (el) el.focus({ preventScroll: true });
+      modalReturnFocus = null;
+    }
+  }
+
+  // soft: the user dismissed the dialog implicitly (backdrop / Escape) — don't silently throw away typing
   function closeModal(opts) {
     opts = opts || {};
     const content = document.getElementById("modal-content");
@@ -1325,191 +1796,217 @@ body.zoom-overview .card--period { min-height: 160px; }
     const id = content.dataset.id;
     const isNew = content.dataset.isNew === "1";
 
+    if (opts.soft && modalDirty && !confirm("Discard your changes?")) return;
+    hideModal();
     if (opts.cancel && isNew && ["period", "event", "scene"].includes(kind)) {
-      if (kind === "period") deletePeriod(id);
-      if (kind === "event")  deleteEvent(id);
-      if (kind === "scene")  deleteScene(id);
-      renderAll();
+      deleteCard(kind, id);
+      commit();
     }
-    document.getElementById("modal").classList.remove("open");
-    content.dataset.kind = "";
-    content.dataset.id = "";
-    content.dataset.isNew = "";
   }
 
+  function radioGroupHtml(name, value, options) {
+    return `<div class="tone-radio" role="radiogroup">${options.map((o) =>
+      `<label class="${value === o.value ? "selected" : ""}"><input type="radio" name="${name}" value="${o.value}" ${value === o.value ? "checked" : ""}>
+        ${o.dot ? `<span class="tone-dot tone-dot--${o.dot}"></span>` : ""} ${o.label}</label>`).join("")}</div>`;
+  }
   function toneRadioHtml(value) {
-    return `<div class="tone-radio">
-      <label class="${value === "light" ? "selected" : ""}"><input type="radio" name="tone" value="light" ${value === "light" ? "checked" : ""}>
-        <span class="tone-dot tone-dot--light"></span> Light</label>
-      <label class="${value === "dark" ? "selected" : ""}"><input type="radio" name="tone" value="dark" ${value === "dark" ? "checked" : ""}>
-        <span class="tone-dot tone-dot--dark"></span> Dark</label>
-    </div>`;
+    return radioGroupHtml("tone", value, [
+      { value: "light", label: "Light", dot: "light" },
+      { value: "dark", label: "Dark", dot: "dark" }
+    ]);
   }
 
-  function periodForm(p) {
-    const bookendTag = p.bookend === "start" ? "(START bookend)" : p.bookend === "end" ? "(END bookend)" : "";
+  function modalActions(opts) {
+    return `<div class="modal-actions">
+        ${opts.del ? `<button class="danger" data-modal-act="delete">${opts.del}</button>` : ""}
+        <div class="spacer"></div>
+        <button class="ghost" data-modal-act="cancel">Cancel</button>
+        <button class="primary" data-modal-act="save">${opts.save || "Save"}</button>
+      </div>`;
+  }
+
+  function periodForm(p, isNew) {
+    const bookendTag = p.bookend === "start" ? "Start bookend" : p.bookend === "end" ? "End bookend" : "";
     return `
-      <div class="modal-header"><h2>${p.bookend ? "Edit Bookend Period" : "Edit Period"}</h2>
+      <div class="modal-header"><h2>${isNew ? "New Period" : p.bookend ? "Edit Bookend Period" : "Edit Period"}</h2>
         <small>${bookendTag}</small></div>
-      <label>Name</label>
+      <label for="f-name">Name</label>
       <input type="text" id="f-name" value="${escapeHtml(p.name)}">
-      <label>Description</label>
+      <label for="f-description">Description <small>(the broad sweep of what happens)</small></label>
       <textarea id="f-description">${escapeHtml(p.description)}</textarea>
       <label>Tone</label>
       ${toneRadioHtml(p.tone)}
-      <div class="modal-actions">
-        ${p.bookend ? "" : `<button class="danger" data-modal-act="delete">Delete</button>`}
-        <div class="spacer"></div>
-        <button class="ghost" data-modal-act="cancel">Cancel</button>
-        <button class="primary" data-modal-act="save">Save</button>
-      </div>`;
+      ${modalActions({ del: p.bookend || isNew ? "" : "Delete" })}`;
   }
 
-  function eventForm(e, parent) {
-    const periodOptions = state.timeline.periods.map((p) => `<option value="${p.id}"${p.id === parent.id ? " selected" : ""}>${escapeHtml(p.name)}</option>`).join("");
+  function eventForm(e, parent, isNew) {
+    const periodOptions = state.timeline.periods.map((p) => `<option value="${p.id}"${p.id === parent.id ? " selected" : ""}>${escapeHtml(p.name || "(untitled)")}</option>`).join("");
     return `
-      <div class="modal-header"><h2>Edit Event</h2></div>
-      <label>Name</label>
+      <div class="modal-header"><h2>${isNew ? "New Event" : "Edit Event"}</h2></div>
+      <label for="f-name">Name</label>
       <input type="text" id="f-name" value="${escapeHtml(e.name)}">
-      <label>Description (include the outcome)</label>
+      <label for="f-description">Description <small>(what happens — include the outcome)</small></label>
       <textarea id="f-description">${escapeHtml(e.description)}</textarea>
       <label>Tone</label>
       ${toneRadioHtml(e.tone)}
-      <label>Inside Period</label>
+      <label for="f-parent">Inside Period</label>
       <select id="f-parent">${periodOptions}</select>
-      <div class="modal-actions">
-        <button class="danger" data-modal-act="delete">Delete</button>
-        <div class="spacer"></div>
-        <button class="ghost" data-modal-act="cancel">Cancel</button>
-        <button class="primary" data-modal-act="save">Save</button>
-      </div>`;
+      ${modalActions({ del: isNew ? "" : "Delete" })}`;
   }
 
-  function sceneForm(s, parentEvent) {
-    const allEvents = [];
-    state.timeline.periods.forEach((p) => p.events.forEach((e) => allEvents.push({ e, p })));
-    const opts = allEvents.map(({ e, p }) => `<option value="${e.id}"${e.id === parentEvent.id ? " selected" : ""}>${escapeHtml(e.name)} — in ${escapeHtml(p.name)}</option>`).join("");
+  function sceneForm(s, parentEvent, isNew) {
+    const opts = allEvents().map(({ e, p }) => `<option value="${e.id}"${e.id === parentEvent.id ? " selected" : ""}>${escapeHtml(e.name || "(untitled)")} — in ${escapeHtml(p.name || "(untitled)")}</option>`).join("");
+    const played = s.mode !== "dictated";
     return `
-      <div class="modal-header"><h2>Edit Scene</h2></div>
+      <div class="modal-header"><h2>${isNew ? "New Scene" : "Edit Scene"}</h2></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px;">
-        <label style="margin:0;">Question (required)</label>
+        <label for="f-question" style="margin:0;">Question <small>(what the Scene will answer)</small></label>
         <button class="ghost" type="button" id="scene-question-idea" style="font-size:11px;padding:2px 6px;">💡 Idea</button>
       </div>
       <textarea id="f-question">${escapeHtml(s.question)}</textarea>
-      <label>Setting / Stage</label>
-      <input type="text" id="f-setting" value="${escapeHtml(s.setting || "")}">
-      <label>Answer (fill in after play)</label>
-      <textarea id="f-answer">${escapeHtml(s.answer || "")}</textarea>
+      <label>Scene type</label>
+      ${radioGroupHtml("mode", played ? "played" : "dictated", [
+        { value: "played", label: "Played" },
+        { value: "dictated", label: "Dictated" }
+      ])}
+      <label for="f-setting">Setting / Stage <small>(where, when, what just happened)</small></label>
+      <input type="text" id="f-setting" value="${escapeHtml(s.setting)}">
+      <div id="scene-chars" class="${played ? "" : "hidden"}" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div><label for="f-required">Required characters</label><input type="text" id="f-required" value="${escapeHtml(s.required)}" placeholder="e.g., The king"></div>
+        <div><label for="f-banned">Banned characters</label><input type="text" id="f-banned" value="${escapeHtml(s.banned)}" placeholder="e.g., The king's son"></div>
+      </div>
+      <label for="f-answer">Answer <small>(${played ? "fill in once the Scene is played" : "narrated by you"})</small></label>
+      <textarea id="f-answer">${escapeHtml(s.answer)}</textarea>
       <label>Tone</label>
       ${toneRadioHtml(s.tone)}
-      <label>Inside Event</label>
+      <label for="f-parent">Inside Event</label>
       <select id="f-parent">${opts}</select>
-      <div class="modal-actions">
-        <button class="danger" data-modal-act="delete">Delete</button>
-        <div class="spacer"></div>
-        <button class="ghost" data-modal-act="cancel">Cancel</button>
-        <button class="primary" data-modal-act="save">Save</button>
-      </div>`;
+      ${modalActions({ del: isNew ? "" : "Delete" })}`;
   }
 
   function bigPictureForm() {
     return `
       <div class="modal-header"><h2>Big Picture</h2></div>
-      <small>One sentence summarizing the entire history.</small>
-      <textarea id="f-big-picture" style="margin-top:8px;">${escapeHtml(state.bigPicture || "")}</textarea>
-      <div class="modal-actions">
-        <button class="ghost" data-modal-act="cancel">Cancel</button>
-        <button class="primary" data-modal-act="save">Save</button>
-      </div>`;
+      <small>One sentence summarizing the whole history, like the one line a history book would give it. Pick something big.</small>
+      <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+        <button class="ghost" type="button" id="seed-idea" style="font-size:11px;padding:2px 6px;" title="Quick Start History Seeds from the Microscope book">🌱 History seed</button>
+      </div>
+      <textarea id="f-big-picture" style="margin-top:4px;" placeholder="e.g., An ancient empire rises and falls.">${escapeHtml(state.bigPicture)}</textarea>
+      ${modalActions({})}`;
   }
 
   function focusForm() {
     const f = state.round.currentFocus;
-    const lensOptions = state.players.map((p) => `<option value="${p.id}"${(f && p.id === f.chosenByPlayerId) || (!f && p.id === state.round.lensPlayerId) ? " selected" : ""}>${escapeHtml(p.name)}</option>`).join("");
+    const defaultBy = f ? f.chosenByPlayerId : state.round.lensPlayerId;
+    const lensOptions = state.players.map((p) => `<option value="${p.id}"${p.id === defaultBy ? " selected" : ""}>${escapeHtml(p.name)}</option>`).join("");
     return `
-      <div class="modal-header"><h2>Current Focus</h2></div>
+      <div class="modal-header"><h2>Focus · Round ${state.round.number}</h2></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px;">
-        <label style="margin:0;">Focus (what are we exploring this round?)</label>
+        <label for="f-focus-text" style="margin:0;">What part of history are we exploring?</label>
         <button class="ghost" type="button" id="focus-idea" style="font-size:11px;padding:2px 6px;">💡 Idea</button>
       </div>
-      <input type="text" id="f-focus-text" value="${escapeHtml(f ? f.text : "")}" placeholder="e.g., The rise of the Unifiers">
-      <label>Chosen by (Lens)</label>
+      <input type="text" id="f-focus-text" value="${escapeHtml(f ? f.text : "")}" placeholder="e.g., The last days of President Galveston">
+      <small>A person, place, thing, institution, Event or concept. Small and concrete works best.</small>
+      <label for="f-focus-by">Chosen by (the Lens)</label>
       <select id="f-focus-by">${lensOptions || "<option value=''>—</option>"}</select>
       <div class="modal-actions">
         ${f ? `<button class="danger" data-modal-act="clear-focus">Clear Focus</button>` : ""}
         <div class="spacer"></div>
         <button class="ghost" data-modal-act="cancel">Cancel</button>
-        <button class="primary" data-modal-act="save">Save</button>
+        <button class="primary" data-modal-act="save">${f ? "Save" : "Declare Focus"}</button>
       </div>`;
   }
 
-  function paletteAddForm(side) {
+  function paletteForm(id, side) {
+    const found = id ? findPaletteItem(id) : null;
+    const curSide = found ? found.side : side || "yes";
     return `
-      <div class="modal-header"><h2>Add to Palette (${side.toUpperCase()})</h2></div>
-      <small>${side === "yes" ? "Things permitted — even if unexpected." : "Things banned from this history."}</small>
-      <label>Entry</label>
-      <input type="text" id="f-palette-text" placeholder="e.g., Intelligent swords">
-      <input type="hidden" id="f-palette-side" value="${side}">
-      <div class="modal-actions">
-        <button class="ghost" data-modal-act="cancel">Cancel</button>
-        <button class="primary" data-modal-act="save">Add</button>
-      </div>`;
+      <div class="modal-header"><h2>${found ? "Edit Palette entry" : "Add to the Palette"}</h2></div>
+      ${radioGroupHtml("palette-side", curSide, [
+        { value: "yes", label: "Yes — can include" },
+        { value: "no", label: "No — banned" }
+      ])}
+      <small id="palette-side-hint" style="display:block;margin-top:6px;">${paletteHint(curSide)}</small>
+      <label for="f-palette-text">Entry</label>
+      <input type="text" id="f-palette-text" value="${escapeHtml(found ? found.item.text : "")}" placeholder="e.g., Intelligent swords">
+      ${modalActions({ del: found ? "Remove" : "", save: found ? "Save" : "Add" })}`;
+  }
+  function paletteHint(side) {
+    return side === "yes"
+      ? "Something the others might not expect in this history, but you want to be able to include."
+      : "Something the others might expect, but you don't want in this history at all.";
   }
 
-  function legacyAddForm() {
-    const opts = state.players.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
-    return `
-      <div class="modal-header"><h2>Add Legacy</h2></div>
-      <small>A specific thing from history — a bloodline, artifact, organization, etc.</small>
-      <label>Legacy</label>
-      <input type="text" id="f-legacy-text" placeholder="e.g., The Meadowlark crew's log">
-      <label>Owner (player)</label>
-      <select id="f-legacy-owner">${opts || "<option value=''>—</option>"}</select>
-      <div class="modal-actions">
-        <button class="ghost" data-modal-act="cancel">Cancel</button>
-        <button class="primary" data-modal-act="save">Add</button>
-      </div>`;
+  function defaultLegacyOwnerId() {
+    if (state.round.phase === "legacy") {
+      const a = currentActor();
+      if (a) return a.id;
+    }
+    const free = state.players.find((p) => !state.legacies.some((l) => l.ownerPlayerId === p.id));
+    return free ? free.id : state.players[0] ? state.players[0].id : "";
   }
 
-  function playerAddForm() {
+  function legacyForm(id) {
+    const l = id ? state.legacies.find((x) => x.id === id) : null;
+    const ownerId = l ? l.ownerPlayerId : defaultLegacyOwnerId();
+    const opts = state.players.map((p) => `<option value="${p.id}"${p.id === ownerId ? " selected" : ""}>${escapeHtml(p.name)}</option>`).join("");
     return `
-      <div class="modal-header"><h2>Add Player</h2></div>
-      <label>Name</label>
-      <input type="text" id="f-player-name">
-      <div class="modal-actions">
-        <button class="ghost" data-modal-act="cancel">Cancel</button>
-        <button class="primary" data-modal-act="save">Add</button>
-      </div>`;
+      <div class="modal-header"><h2>${l ? "Edit Legacy" : "New Legacy"}</h2></div>
+      <small>Pick something specific that appeared during this Focus: a person, place, object, bloodline, organization or ideal. Not “Betrayal”, but “The Betrayal of the Sea Tribes”.</small>
+      <label for="f-legacy-text">Legacy</label>
+      <input type="text" id="f-legacy-text" value="${escapeHtml(l ? l.text : "")}" placeholder="e.g., The Meadowlark's sealed logs">
+      <label for="f-legacy-owner">Player <small>(each player holds at most one Legacy)</small></label>
+      <select id="f-legacy-owner">${l && !l.ownerPlayerId ? `<option value="" selected>— unclaimed —</option>` : ""}${opts || "<option value=''>—</option>"}</select>
+      ${modalActions({ del: l ? "Remove" : "", save: l ? "Save" : "Add" })}`;
+  }
+
+  function nextFreeColor() {
+    const used = new Set(state.players.map((p) => p.color.toLowerCase()));
+    return DEFAULT_PLAYER_COLORS.find((c) => !used.has(c)) || DEFAULT_PLAYER_COLORS[state.players.length % DEFAULT_PLAYER_COLORS.length];
+  }
+
+  function playerForm(id) {
+    const p = id ? findPlayer(id) : null;
+    return `
+      <div class="modal-header"><h2>${p ? "Edit Player" : "Add Player"}</h2></div>
+      <div style="display:flex;gap:10px;align-items:flex-end;">
+        <div style="flex:1;"><label for="f-player-name">Name</label><input type="text" id="f-player-name" value="${escapeHtml(p ? p.name : "")}"></div>
+        <div><label for="f-player-color">Color</label><input type="color" id="f-player-color" value="${p ? p.color : nextFreeColor()}" style="width:48px;height:36px;padding:2px;background:var(--surface);border:1px solid var(--line);border-radius:6px;"></div>
+      </div>
+      ${p ? "" : `<small style="display:block;margin-top:8px;">Add players in seating order. New players join the end of the list; drag the list to reorder.</small>`}
+      ${modalActions({ del: p ? "Remove" : "", save: p ? "Save" : "Add" })}`;
   }
 
   function slotsForm() {
     const rows = [];
     for (let i = 1; i <= SLOT_COUNT; i++) {
       const m = getSlotMeta(i);
-      const active = i === activeSlot ? " active" : "";
-      if (m) {
-        rows.push(`<div class="slot-row${active}">
+      const isActive = i === activeSlot;
+      if (isActive || m) {
+        const label = m ? m.label : autoLabel(state);
+        rows.push(`<div class="slot-row${isActive ? " active" : ""}">
           <div class="slot-label">
-            <div><b>Slot ${i}</b> — ${escapeHtml(m.label)}</div>
-            <div class="slot-meta">Saved ${new Date(m.savedAt).toLocaleString()}</div>
+            <div><b>Slot ${i}</b> — ${escapeHtml(label)}${isActive ? ` <small style="color:var(--period-accent);">· playing now</small>` : ""}</div>
+            <div class="slot-meta">${m && m.savedAt ? "Saved " + new Date(m.savedAt).toLocaleString() : "Not saved yet"}</div>
           </div>
-          <button data-slot-act="load" data-slot="${i}">Load</button>
-          <button data-slot-act="overwrite" data-slot="${i}">Save</button>
+          ${isActive ? "" : `<button class="primary" data-slot-act="load" data-slot="${i}">Load</button>`}
+          ${isActive ? "" : `<button data-slot-act="copy" data-slot="${i}" title="Replace this slot with a copy of the game you're playing">Overwrite</button>`}
           <button data-slot-act="rename" data-slot="${i}">Rename</button>
-          <button class="danger" data-slot-act="clear" data-slot="${i}">Clear</button>
+          <button class="danger" data-slot-act="clear" data-slot="${i}">${isActive ? "Erase" : "Clear"}</button>
         </div>`);
       } else {
-        rows.push(`<div class="slot-row${active}">
+        rows.push(`<div class="slot-row">
           <div class="slot-label">
             <div><b>Slot ${i}</b> — <i style="color:var(--ink-dim);">empty</i></div>
           </div>
-          <button class="primary" data-slot-act="save-new" data-slot="${i}">Save here</button>
+          <button class="primary" data-slot-act="new" data-slot="${i}">New game</button>
+          <button data-slot-act="copy" data-slot="${i}" title="Save a copy of the game you're playing here">Copy current here</button>
         </div>`);
       }
     }
     return `
-      <div class="modal-header"><h2>Save Slots</h2></div>
-      <small>Active slot is saved automatically. Slot ${activeSlot} is currently active.</small>
+      <div class="modal-header"><h2>Saved Games</h2></div>
+      <small>The game you're playing saves automatically in this browser. Use Export ▸ JSON to keep a backup file or move a game to another device.</small>
       <div style="margin-top:10px;">${rows.join("")}</div>
       <div class="modal-actions">
         <div class="spacer"></div>
@@ -1521,122 +2018,213 @@ body.zoom-overview .card--period { min-height: 160px; }
     const content = document.getElementById("modal-content");
     const kind = content.dataset.kind;
     const id = content.dataset.id;
+    const isNew = content.dataset.isNew === "1";
+    const val = (elId) => { const el = document.getElementById(elId); return el ? el.value.trim() : ""; };
+    let scrollTo = null;
 
     if (kind === "period") {
       const p = findPeriod(id);
       if (!p) return;
-      p.name = document.getElementById("f-name").value.trim() || "Untitled Period";
-      p.description = document.getElementById("f-description").value.trim();
+      p.name = val("f-name") || "Untitled Period";
+      p.description = val("f-description");
       p.tone = getRadio("tone");
-      markFocused(p);
+      if (isNew) scrollTo = id;
     } else if (kind === "event") {
       const ctx = findEventCtx(id);
       if (!ctx) return;
-      ctx.event.name = document.getElementById("f-name").value.trim() || "Untitled Event";
-      ctx.event.description = document.getElementById("f-description").value.trim();
+      ctx.event.name = val("f-name") || "Untitled Event";
+      ctx.event.description = val("f-description");
       ctx.event.tone = getRadio("tone");
-      markFocused(ctx.event);
-      const newParent = document.getElementById("f-parent").value;
+      const newParent = val("f-parent");
       if (newParent && newParent !== ctx.period.id) {
-        const idx = ctx.period.events.findIndex((e) => e.id === ctx.event.id);
-        if (idx !== -1) ctx.period.events.splice(idx, 1);
         const target = findPeriod(newParent);
-        if (target) target.events.push(ctx.event);
+        if (target) {
+          ctx.period.events.splice(ctx.period.events.indexOf(ctx.event), 1);
+          target.events.push(ctx.event);
+          scrollTo = id;
+        }
       }
+      if (isNew) scrollTo = id;
     } else if (kind === "scene") {
       const ctx = findSceneCtx(id);
       if (!ctx) return;
-      ctx.scene.question = document.getElementById("f-question").value.trim() || "Untitled Scene";
-      ctx.scene.setting = document.getElementById("f-setting").value.trim();
-      ctx.scene.answer = document.getElementById("f-answer").value.trim();
+      ctx.scene.question = val("f-question") || "Untitled Scene";
+      ctx.scene.mode = getRadio("mode") === "dictated" ? "dictated" : "played";
+      ctx.scene.setting = val("f-setting");
+      ctx.scene.required = val("f-required");
+      ctx.scene.banned = val("f-banned");
+      ctx.scene.answer = val("f-answer");
       ctx.scene.tone = getRadio("tone");
-      markFocused(ctx.scene);
-      const newParent = document.getElementById("f-parent").value;
+      const newParent = val("f-parent");
       if (newParent && newParent !== ctx.event.id) {
-        const idx = ctx.event.scenes.findIndex((s) => s.id === ctx.scene.id);
-        if (idx !== -1) ctx.event.scenes.splice(idx, 1);
         const targetCtx = findEventCtx(newParent);
-        if (targetCtx) targetCtx.event.scenes.push(ctx.scene);
+        if (targetCtx) {
+          ctx.event.scenes.splice(ctx.event.scenes.indexOf(ctx.scene), 1);
+          targetCtx.event.scenes.push(ctx.scene);
+          scrollTo = id;
+        }
       }
+      if (isNew) scrollTo = id;
     } else if (kind === "big-picture") {
-      state.bigPicture = document.getElementById("f-big-picture").value.trim();
+      state.bigPicture = val("f-big-picture");
     } else if (kind === "focus") {
-      const text = document.getElementById("f-focus-text").value.trim();
-      const by = document.getElementById("f-focus-by").value;
-      if (!text) { toast("Focus text can't be empty", "err"); return; }
-      state.round.currentFocus = { text, chosenByPlayerId: by, startedAtRound: state.round.number };
-    } else if (kind === "palette-add") {
-      const side = document.getElementById("f-palette-side").value;
-      const text = document.getElementById("f-palette-text").value.trim();
-      if (!text) return;
-      state.palette[side].push({ id: uid("pa"), text });
-    } else if (kind === "legacy-add") {
-      const text = document.getElementById("f-legacy-text").value.trim();
-      const owner = document.getElementById("f-legacy-owner").value;
-      if (!text) return;
-      state.legacies.push({ id: uid("lg"), text, ownerPlayerId: owner });
-    } else if (kind === "player-add") {
-      const name = document.getElementById("f-player-name").value.trim();
-      if (!name) return;
-      const color = DEFAULT_PLAYER_COLORS[state.players.length % DEFAULT_PLAYER_COLORS.length];
-      const p = { id: uid("pl"), name, color };
-      state.players.push(p);
-      if (!state.round.lensPlayerId) state.round.lensPlayerId = p.id;
+      const text = val("f-focus-text");
+      if (!text) { toast("Describe the Focus first", "err"); document.getElementById("f-focus-text").focus(); return; }
+      toast(setFocus(text, val("f-focus-by") || null), "ok");
+    } else if (kind === "palette") {
+      const side = getRadio("palette-side") === "no" ? "no" : "yes";
+      const text = val("f-palette-text");
+      if (!text) { document.getElementById("f-palette-text").focus(); return; }
+      const found = id ? findPaletteItem(id) : null;
+      if (found) {
+        found.item.text = text;
+        if (found.side !== side) {
+          state.palette[found.side] = state.palette[found.side].filter((x) => x !== found.item);
+          state.palette[side].push(found.item);
+        }
+      } else {
+        state.palette[side].push({ id: uid("pa"), text });
+      }
+    } else if (kind === "legacy") {
+      const text = val("f-legacy-text");
+      const owner = val("f-legacy-owner") || null;
+      if (!text) { document.getElementById("f-legacy-text").focus(); return; }
+      const other = owner && state.legacies.find((l) => l.ownerPlayerId === owner && l.id !== id);
+      if (other) {
+        const p = findPlayer(owner);
+        if (!confirm(`${p ? p.name : "That player"} already has a Legacy: “${other.text}”.\n\nEach player can hold only one. Replace it?`)) return;
+        state.legacies = state.legacies.filter((l) => l !== other);
+      }
+      const existing = id && state.legacies.find((l) => l.id === id);
+      if (existing) { existing.text = text; existing.ownerPlayerId = owner; }
+      else state.legacies.push({ id: uid("lg"), text, ownerPlayerId: owner });
+    } else if (kind === "player") {
+      const name = val("f-player-name");
+      if (!name) { document.getElementById("f-player-name").focus(); return; }
+      const color = val("f-player-color") || nextFreeColor();
+      const existing = id && findPlayer(id);
+      if (existing) { existing.name = name; existing.color = color; }
+      else {
+        const p = { id: uid("pl"), name, color };
+        state.players.push(p);
+        if (!state.round.lensPlayerId) state.round.lensPlayerId = p.id;
+      }
     }
-    closeAndRerender();
+    closeAndRerender({ scrollTo });
   }
 
   function applyModalDelete() {
     const content = document.getElementById("modal-content");
     const kind = content.dataset.kind;
     const id = content.dataset.id;
-    if (!confirm("Delete this " + kind + "?")) return;
-    if (kind === "period") deletePeriod(id);
-    if (kind === "event")  deleteEvent(id);
-    if (kind === "scene")  deleteScene(id);
-    closeAndRerender();
+    hideModal();
+    if (kind === "player") removePlayer(id);
+    else if (kind === "palette") removePaletteItem(id);
+    else if (kind === "legacy") removeLegacy(id);
+    else removeCard(kind, id);
   }
 
-  function closeAndRerender() {
-    document.getElementById("modal").classList.remove("open");
-    const content = document.getElementById("modal-content");
-    content.dataset.kind = "";
-    content.dataset.id = "";
-    content.dataset.isNew = "";
-    autosave();
-    renderAll();
+  function removePaletteItem(id) {
+    const found = findPaletteItem(id);
+    if (!found) return;
+    undoable(`Removed “${found.item.text}” from the Palette`, () => {
+      state.palette[found.side] = state.palette[found.side].filter((i) => i.id !== id);
+    });
+  }
+  function removeLegacy(id) {
+    const l = state.legacies.find((x) => x.id === id);
+    if (!l) return;
+    undoable(`Removed Legacy “${l.text}”`, () => { state.legacies = state.legacies.filter((x) => x.id !== id); });
+  }
+
+  function closeAndRerender(opts) {
+    opts = opts || {};
+    hideModal();
+    commit();
+    if (opts.scrollTo) {
+      const el = document.querySelector(`.card[data-card-id="${opts.scrollTo}"]`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+    }
   }
 
   function getRadio(name) {
-    const el = document.querySelector(`input[name="${name}"]:checked`);
+    const el = document.querySelector(`#modal-content input[name="${name}"]:checked`);
     return el ? el.value : "light";
   }
 
   // -------------------- Round / Phase --------------------
-  const PHASES = ["focus", "play", "legacy"];
-  function nextPhase() {
-    const i = PHASES.indexOf(state.round.phase);
-    const nextI = (i + 1) % PHASES.length;
-    state.round.phase = PHASES[nextI];
-    if (nextI === 0) {
-      if (state.round.currentFocus) {
-        state.round.focusHistory.push({ ...state.round.currentFocus });
-      }
-      state.round.currentFocus = null;
-      state.round.number += 1;
-      if (state.players.length > 0) {
-        const idx = state.players.findIndex((p) => p.id === state.round.lensPlayerId);
-        const nxt = state.players[(idx + 1) % state.players.length];
-        state.round.lensPlayerId = nxt.id;
-        toast(`Round ${state.round.number} — Lens: ${nxt.name}`);
-      } else {
-        toast(`Round ${state.round.number}`);
-      }
-    } else {
-      toast(`Phase: ${state.round.phase}`);
+  // Declaring the Focus moves the round on to Make History; returns the message to show
+  function setFocus(text, byId) {
+    const r = state.round;
+    const prev = r.currentFocus;
+    r.currentFocus = { text, chosenByPlayerId: byId, startedAtRound: prev ? prev.startedAtRound : r.number };
+    if (prev) return "Focus updated";
+    if (r.phase === "setup" || r.phase === "focus") {
+      r.phase = "play";
+      r.turn = 0;
     }
-    autosave();
-    renderAll();
+    const lens = playerFromLens(0);
+    return "Focus declared" + (lens && r.phase === "play" && !r.turn ? ` — ${lens.name} makes history first` : "");
+  }
+
+  function nextPhase() {
+    const r = state.round;
+    const n = state.players.length;
+    if (r.phase === "setup") {
+      if (!r.lensPlayerId && n) r.lensPlayerId = state.players[0].id;
+      r.phase = "focus";
+    } else if (r.phase === "focus") {
+      if (!r.currentFocus) { openModal("focus"); return; }
+      r.phase = "play";
+      r.turn = 0;
+    } else if (r.phase === "play") {
+      if (r.turn < n - 1) r.turn += 1;
+      else { r.phase = "finish"; r.turn = 0; }
+    } else if (r.phase === "finish") {
+      r.phase = "legacy";
+    } else {
+      if (r.currentFocus) r.focusHistory.push({ ...r.currentFocus });
+      r.currentFocus = null;
+      r.number += 1;
+      r.phase = "focus";
+      r.turn = 0;
+      if (n) r.lensPlayerId = playerFromLens(1).id;
+      const lens = playerFromLens(0);
+      toast(`Round ${r.number}${lens ? ` — ${lens.name} is the new Lens` : ""}`, "ok");
+      commit();
+      return;
+    }
+    const actor = currentActor();
+    toast(PHASE_LABELS[r.phase] + (actor ? ` — ${actor.name}` : ""));
+    commit();
+  }
+
+  function setPhase(phase) {
+    if (!PHASES.includes(phase) || phase === state.round.phase) return;
+    state.round.phase = phase;
+    state.round.turn = 0;
+    commit();
+  }
+
+  function hasHighlights() {
+    const n = state.round.number;
+    return state.timeline.periods.some((p) => p.focusedInRound === n ||
+      p.events.some((e) => e.focusedInRound === n || e.scenes.some((s) => s.focusedInRound === n)));
+  }
+
+  function clearHighlights() {
+    state.timeline.periods.forEach((p) => {
+      p.focusedInRound = null;
+      p.events.forEach((e) => { e.focusedInRound = null; e.scenes.forEach((s) => { s.focusedInRound = null; }); });
+    });
+    commit();
+  }
+
+  function setZoom(z) {
+    ui.zoom = z;
+    document.body.classList.toggle("zoom-overview", z === "overview");
+    document.getElementById("zoom-btn").textContent = z === "overview" ? "Detail" : "Overview";
+    store.set(zoomKey(), z);
   }
 
   // -------------------- Export --------------------
@@ -1647,36 +2235,51 @@ body.zoom-overview .card--period { min-height: 160px; }
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
+  const exportName = (ext) => `microscope-${slug(state.bigPicture)}-${ymd()}.${ext}`;
 
   function exportJson() {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-    downloadBlob(blob, `microscope-${slug(state.bigPicture)}-${ymd()}.json`);
+    downloadBlob(blob, exportName("json"));
     toast("JSON downloaded", "ok");
   }
 
   function exportMarkdown() {
     const lines = [];
-    lines.push("# Microscope" + (state.bigPicture ? `: ${state.bigPicture}` : ""));
+    const tone = (t) => (t === "dark" ? "● Dark" : "○ Light");
+    lines.push("# " + (state.bigPicture || "A Microscope history"));
     lines.push("");
-    lines.push(`_Exported ${ymd()}_`);
+    lines.push(`_Microscope history · exported ${ymd()}_`);
     lines.push("");
     lines.push(`**Players:** ${state.players.map((p) => p.name).join(", ") || "—"}`);
     const lens = findPlayer(state.round.lensPlayerId);
-    lines.push(`**Round ${state.round.number}, Phase: ${state.round.phase}${lens ? `, Lens: ${lens.name}` : ""}**`);
+    lines.push("");
+    lines.push(`**Round ${state.round.number} · ${PHASE_LABELS[state.round.phase]}${lens ? ` · Lens: ${lens.name}` : ""}**`);
     if (state.round.currentFocus) {
       const by = findPlayer(state.round.currentFocus.chosenByPlayerId);
-      lines.push(`**Current Focus:** ${state.round.currentFocus.text}${by ? ` _(by ${by.name})_` : ""}`);
+      lines.push("");
+      lines.push(`**Current Focus:** ${state.round.currentFocus.text}${by ? ` _(${by.name})_` : ""}`);
     }
     lines.push("");
     lines.push("## Palette");
-    lines.push(`**Yes:** ${state.palette.yes.map((i) => i.text).join("; ") || "—"}`);
-    lines.push(`**No:** ${state.palette.no.map((i) => i.text).join("; ") || "—"}`);
+    lines.push("");
+    lines.push(`- **Yes:** ${state.palette.yes.map((i) => i.text).join("; ") || "—"}`);
+    lines.push(`- **No:** ${state.palette.no.map((i) => i.text).join("; ") || "—"}`);
     lines.push("");
     if (state.legacies.length) {
       lines.push("## Legacies");
+      lines.push("");
       state.legacies.forEach((l) => {
         const o = findPlayer(l.ownerPlayerId);
         lines.push(`- ${l.text}${o ? ` _(${o.name})_` : ""}`);
+      });
+      lines.push("");
+    }
+    if (state.round.focusHistory.length) {
+      lines.push("## Past Foci");
+      lines.push("");
+      state.round.focusHistory.forEach((f) => {
+        const o = findPlayer(f.chosenByPlayerId);
+        lines.push(`${f.startedAtRound}. ${f.text}${o ? ` _(${o.name})_` : ""}`);
       });
       lines.push("");
     }
@@ -1684,46 +2287,52 @@ body.zoom-overview .card--period { min-height: 160px; }
     lines.push("");
     state.timeline.periods.forEach((p, i) => {
       const tag = p.bookend === "start" ? " (START)" : p.bookend === "end" ? " (END)" : "";
-      lines.push(`### ${i + 1}. ${p.name} — ${p.tone}${tag}`);
-      if (p.description) lines.push(p.description);
+      lines.push(`### ${i + 1}. ${p.name} — ${tone(p.tone)}${tag}`);
       lines.push("");
+      if (p.description) { lines.push(p.description); lines.push(""); }
       p.events.forEach((e) => {
-        lines.push(`- **Event:** ${e.name} — ${e.tone}`);
+        lines.push(`- **Event: ${e.name}** — ${tone(e.tone)}`);
         if (e.description) lines.push(`  ${e.description}`);
         e.scenes.forEach((s) => {
-          lines.push(`  - **Scene** (${s.tone}): _${s.question}_`);
+          lines.push(`  - **Scene${s.mode === "dictated" ? " (dictated)" : ""}:** _${s.question}_ — ${tone(s.tone)}`);
           if (s.setting) lines.push(`    - Setting: ${s.setting}`);
-          if (s.answer)  lines.push(`    - Answer: ${s.answer}`);
+          if (s.mode !== "dictated" && s.required) lines.push(`    - Required: ${s.required}`);
+          if (s.mode !== "dictated" && s.banned) lines.push(`    - Banned: ${s.banned}`);
+          if (s.answer) lines.push(`    - Answer: ${s.answer}`);
         });
       });
-      lines.push("");
+      if (p.events.length) lines.push("");
     });
-    const blob = new Blob([lines.join("\n")], { type: "text/markdown" });
-    downloadBlob(blob, `microscope-${slug(state.bigPicture)}-${ymd()}.md`);
+    lines.push("---");
+    lines.push("_Microscope is a game by Ben Robbins, published by Lame Mage Productions._");
+    const blob = new Blob([lines.join("\n") + "\n"], { type: "text/markdown" });
+    downloadBlob(blob, exportName("md"));
     toast("Markdown downloaded", "ok");
   }
 
   async function captureTimelineCanvas() {
+    if (typeof html2canvas === "undefined") throw new Error("The image export library didn't load (offline?)");
     const overlay = document.getElementById("render-overlay");
     overlay.classList.add("on");
     try {
-      const area = document.getElementById("timeline-area");
       const root = document.getElementById("timeline-root");
-      const savedOverflow = area.style.overflow;
-      const savedWidth = area.style.width;
-      area.style.overflow = "visible";
-      area.style.width = (root.scrollWidth + 60) + "px";
-      await new Promise((r) => setTimeout(r, 50));
-      const canvas = await html2canvas(root, {
+      const w = root.scrollWidth + 120;
+      const h = root.scrollHeight + 320;
+      // Stay under browser canvas limits on very long histories
+      const scale = Math.max(1, Math.min(2, window.devicePixelRatio || 1, 16000 / w, 16000 / h));
+      // The export layout (no chrome, full width, title on top) is applied to
+      // html2canvas's cloned document only, so the live page never jumps.
+      const canvas = await html2canvas(document.getElementById("timeline-area"), {
         backgroundColor: "#141218",
-        scale: Math.min(2, window.devicePixelRatio || 1),
+        scale,
         logging: false,
-        useCORS: true,
-        windowWidth: root.scrollWidth + 60
+        windowWidth: Math.max(w, window.innerWidth),
+        windowHeight: Math.max(h, window.innerHeight),
+        scrollX: 0,
+        scrollY: 0,
+        onclone: (doc) => { doc.body.classList.add("exporting"); }
       });
-      area.style.overflow = savedOverflow;
-      area.style.width = savedWidth;
-      return canvas;
+      return { canvas, scale };
     } finally {
       overlay.classList.remove("on");
     }
@@ -1731,87 +2340,140 @@ body.zoom-overview .card--period { min-height: 160px; }
 
   async function exportPng() {
     try {
-      const canvas = await captureTimelineCanvas();
+      const { canvas } = await captureTimelineCanvas();
       canvas.toBlob((blob) => {
-        downloadBlob(blob, `microscope-${slug(state.bigPicture)}-${ymd()}.png`);
+        if (!blob) { toast("PNG export failed", "err"); return; }
+        downloadBlob(blob, exportName("png"));
         toast("PNG downloaded", "ok");
       }, "image/png");
-    } catch (e) { console.error(e); toast("PNG export failed", "err"); }
+    } catch (e) { console.error(e); toast("PNG export failed: " + e.message, "err"); }
   }
 
   function exportPdfPrint() {
-    window.print();
+    toast("Choose “Save as PDF” as the printer");
+    setTimeout(() => window.print(), 300);
   }
 
   async function exportPdfImage() {
     try {
-      const canvas = await captureTimelineCanvas();
-      const imgData = canvas.toDataURL("image/png");
+      if (!window.jspdf) throw new Error("The PDF library didn't load (offline?)");
+      const { canvas, scale } = await captureTimelineCanvas();
+      // Page = the timeline's on-screen size in points (PDF pages max out at 14400pt)
+      let wPt = (canvas.width / scale) * 0.75;
+      let hPt = (canvas.height / scale) * 0.75;
+      const f = Math.min(1, 14400 / Math.max(wPt, hPt));
+      wPt *= f; hPt *= f;
       const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: "landscape", unit: "px", format: [canvas.width, canvas.height] });
-      pdf.addImage(imgData, "PNG", 0, 0, canvas.width, canvas.height);
-      pdf.save(`microscope-${slug(state.bigPicture)}-${ymd()}.pdf`);
+      // Orientation must agree with the format, or jsPDF swaps width and height
+      const pdf = new jsPDF({ orientation: wPt >= hPt ? "landscape" : "portrait", unit: "pt", format: [wPt, hPt], compress: true });
+      pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, wPt, hPt);
+      pdf.save(exportName("pdf"));
       toast("PDF downloaded", "ok");
-    } catch (e) { console.error(e); toast("PDF export failed", "err"); }
+    } catch (e) { console.error(e); toast("PDF export failed: " + e.message, "err"); }
   }
 
   function importJson(file) {
     const reader = new FileReader();
     reader.onload = (ev) => {
-      try {
-        const parsed = JSON.parse(ev.target.result);
-        if (!parsed || typeof parsed !== "object" || !parsed.timeline || !parsed.timeline.periods) {
-          toast("Not a valid Microscope save", "err");
-          return;
-        }
-        if (!confirm("Replace current timeline with imported data?")) return;
-        state = parsed;
-        if (!state.round) state.round = { number: 1, lensPlayerId: null, phase: "focus", currentFocus: null, focusHistory: [] };
-        if (!state.palette) state.palette = { yes: [], no: [] };
-        if (!state.legacies) state.legacies = [];
-        if (!state.players) state.players = [];
-        ensureBookends();
-        autosave();
-        renderAll();
-        toast("Imported", "ok");
-      } catch (e) { toast("Parse error: " + e.message, "err"); }
+      let parsed;
+      try { parsed = JSON.parse(ev.target.result); } catch (e) { toast("That file isn't valid JSON", "err"); return; }
+      // Accept a bare game export or a raw save-slot payload
+      if (parsed && parsed.state && parsed.state.timeline) parsed = parsed.state;
+      if (!parsed || typeof parsed !== "object" || !parsed.timeline || !Array.isArray(parsed.timeline.periods)) {
+        toast("That doesn't look like a Microscope save", "err");
+        return;
+      }
+      undoable(`Imported “${autoLabel(parsed)}” into Slot ${activeSlot}`, () => { adoptState(parsed); });
     };
+    reader.onerror = () => toast("Couldn't read that file", "err");
     reader.readAsText(file);
   }
 
   // -------------------- Prompts --------------------
   let promptsTab = "focus";
   function openPromptsPop() {
-    const pop = document.getElementById("prompts-pop");
     renderPromptsList();
-    pop.classList.add("open");
+    document.getElementById("prompts-pop").classList.add("open");
   }
   function closePromptsPop() { document.getElementById("prompts-pop").classList.remove("open"); }
+  function shuffled(list) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
   function renderPromptsList() {
     const list = promptsTab === "focus" ? FOCUS_PROMPTS : SCENE_QUESTIONS;
-    const shuffled = list.slice().sort(() => Math.random() - 0.5).slice(0, 8);
+    document.getElementById("prompts-note").textContent = promptsTab === "focus"
+      ? "Tap one to make it this round's Focus."
+      : "Tap one to start a new Scene with that Question.";
     document.getElementById("prompts-list").innerHTML =
-      shuffled.map((t) => `<div class="prompt-item" data-prompt-text="${escapeHtml(t)}" data-prompt-kind="${promptsTab}">${escapeHtml(t)}</div>`).join("") +
+      shuffled(list).slice(0, 8).map((t) => `<div class="prompt-item" role="button" tabindex="0" data-prompt-text="${escapeHtml(t)}" data-prompt-kind="${promptsTab}">${escapeHtml(t)}</div>`).join("") +
       `<button class="ghost" id="shuffle-prompts" style="width:100%;margin-top:6px;">🔀 Shuffle</button>`;
   }
 
+  function usePrompt(item) {
+    const text = item.dataset.promptText;
+    closePromptsPop();
+    if (item.dataset.promptKind === "focus") {
+      const snapshot = JSON.stringify(state);
+      const msg = setFocus(text, state.round.lensPlayerId);
+      commit();
+      toast(msg, null, { label: "Undo", fn: () => { adoptState(JSON.parse(snapshot)); commit(); } });
+    } else {
+      const eventId = defaultSceneEventId();
+      if (!eventId) { toast("Add an Event first — Scenes go inside Events", "err"); return; }
+      const node = makeBlankNode("scene");
+      node.question = text;
+      insertSceneAt(eventId, node, Infinity);
+      commit();
+      openModal("scene", node.id, { isNew: true });
+    }
+  }
+
   // -------------------- Events / Wiring --------------------
+  // Buttons that exist in both the desktop side panel and the mobile sheets
+  function runUiAction(act) {
+    closeSheet();
+    if (act === "set-focus") openModal("focus");
+    else if (act === "next-phase") nextPhase();
+    else if (act === "clear-hl") clearHighlights();
+    else if (act === "add-yes") openModal("palette", null, { side: "yes" });
+    else if (act === "add-no") openModal("palette", null, { side: "no" });
+    else if (act === "add-legacy") openModal("legacy");
+    else if (act === "add-player") openModal("player");
+    else if (act === "big-picture") openModal("big-picture");
+    else if (act === "edit-start") {
+      const ps = state.timeline.periods;
+      const start = ps[0];
+      const end = ps[ps.length - 1];
+      const startDone = start.description.trim() || start.name !== BOOKEND_START_NAME;
+      openModal("period", startDone ? end.id : start.id);
+    }
+  }
+
   function wireEvents() {
-    document.getElementById("big-picture-bar").addEventListener("click", () => openModal("big-picture"));
+    const bp = document.getElementById("big-picture-bar");
+    bp.addEventListener("click", () => openModal("big-picture"));
+    bp.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openModal("big-picture"); } });
+
     document.getElementById("lens-select").addEventListener("change", (e) => {
-      state.round.lensPlayerId = e.target.value;
-      autosave(); renderAll();
+      state.round.lensPlayerId = e.target.value || null;
+      commit();
     });
     document.getElementById("next-phase-btn").addEventListener("click", nextPhase);
+    document.querySelectorAll(".phase-step").forEach((el) => el.addEventListener("click", () => setPhase(el.dataset.phase)));
 
-    const zoomBtn = document.getElementById("zoom-btn");
-    zoomBtn.addEventListener("click", () => {
-      ui.zoom = ui.zoom === "detail" ? "overview" : "detail";
-      document.body.classList.toggle("zoom-overview", ui.zoom === "overview");
-      zoomBtn.textContent = ui.zoom === "overview" ? "Detail" : "Overview";
+    document.getElementById("zoom-btn").addEventListener("click", () => setZoom(ui.zoom === "detail" ? "overview" : "detail"));
+
+    // ---- Ideas popover
+    document.getElementById("prompts-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const pop = document.getElementById("prompts-pop");
+      if (pop.classList.contains("open")) closePromptsPop(); else openPromptsPop();
     });
-
-    document.getElementById("prompts-btn").addEventListener("click", openPromptsPop);
     document.getElementById("close-prompts").addEventListener("click", closePromptsPop);
     document.querySelectorAll("#prompts-pop .tabs button").forEach((b) => {
       b.addEventListener("click", () => {
@@ -1820,23 +2482,19 @@ body.zoom-overview .card--period { min-height: 160px; }
         renderPromptsList();
       });
     });
-    document.getElementById("prompts-pop").addEventListener("click", (e) => {
+    const pop = document.getElementById("prompts-pop");
+    pop.addEventListener("click", (e) => {
+      e.stopPropagation();
       if (e.target.id === "shuffle-prompts") { renderPromptsList(); return; }
       const item = e.target.closest(".prompt-item");
-      if (!item) return;
-      const text = item.dataset.promptText;
-      const kind = item.dataset.promptKind;
-      if (kind === "focus") {
-        state.round.currentFocus = { text, chosenByPlayerId: state.round.lensPlayerId, startedAtRound: state.round.number };
-        closePromptsPop();
-        autosave(); renderAll();
-        toast("Focus set", "ok");
-      } else {
-        if (navigator.clipboard) navigator.clipboard.writeText(text);
-        toast("Copied — paste into a new Scene question");
-      }
+      if (item) usePrompt(item);
+    });
+    pop.addEventListener("keydown", (e) => {
+      const item = e.target.closest(".prompt-item");
+      if (item && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); usePrompt(item); }
     });
 
+    // ---- Export menu
     const exportWrap = document.getElementById("export-menu-wrap");
     document.getElementById("export-btn").addEventListener("click", (e) => { e.stopPropagation(); exportWrap.classList.toggle("open"); });
     exportWrap.querySelector(".menu").addEventListener("click", (e) => {
@@ -1851,7 +2509,10 @@ body.zoom-overview .card--period { min-height: 160px; }
       if (kind === "pdf-image") exportPdfImage();
       if (btn.id === "import-btn-menu") document.getElementById("file-input").click();
     });
-    document.addEventListener("click", () => exportWrap.classList.remove("open"));
+    document.addEventListener("click", () => {
+      exportWrap.classList.remove("open");
+      closePromptsPop();
+    });
 
     document.getElementById("file-input").addEventListener("change", (e) => {
       const f = e.target.files && e.target.files[0];
@@ -1861,81 +2522,86 @@ body.zoom-overview .card--period { min-height: 160px; }
 
     document.getElementById("slots-btn").addEventListener("click", () => openModal("slots"));
 
-    document.getElementById("modal").addEventListener("click", (e) => {
-      if (e.target.id === "modal") { closeModal({ cancel: true }); return; }
-      const act = e.target.dataset.modalAct;
+    // ---- Modal
+    const modal = document.getElementById("modal");
+    // Only treat it as a backdrop click if the press *started* on the backdrop —
+    // otherwise drag-selecting text in a field and releasing outside closes the dialog.
+    modal.addEventListener("pointerdown", (e) => { backdropPointerDown = e.target === modal; });
+    modal.addEventListener("input", () => { modalDirty = true; });
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) { if (backdropPointerDown) closeModal({ cancel: true, soft: true }); return; }
+      const actEl = e.target.closest("[data-modal-act]");
+      const act = actEl && actEl.dataset.modalAct;
       if (act === "save") { applyModalSave(); return; }
       if (act === "cancel") { closeModal({ cancel: true }); return; }
       if (act === "delete") { applyModalDelete(); return; }
       if (act === "clear-focus") {
-        state.round.currentFocus = null;
+        const r = state.round;
+        r.currentFocus = null;
+        if (r.phase !== "setup") { r.phase = "focus"; r.turn = 0; }
         closeAndRerender();
         return;
       }
-      const sAct = e.target.dataset.slotAct;
-      const slotI = parseInt(e.target.dataset.slot || "0", 10);
-      if (!sAct || !slotI) return;
-      if (sAct === "load") {
-        const d = loadSlot(slotI);
-        if (!d) return;
-        if (!confirm("Load Slot " + slotI + " — discard unsaved changes?")) return;
-        state = d.state;
-        activeSlot = slotI;
-        localStorage.setItem(activeKey(), String(activeSlot));
-        ensureBookends();
-        closeAndRerender();
-        toast("Loaded Slot " + slotI, "ok");
-      } else if (sAct === "overwrite" || sAct === "save-new") {
-        const existing = getSlotMeta(slotI);
-        const name = prompt("Label for this save:", (existing && existing.label) || "My Microscope game");
-        if (name === null) return;
-        saveSlot(slotI, name);
-        activeSlot = slotI;
-        localStorage.setItem(activeKey(), String(activeSlot));
-        openModal("slots");
-        toast("Saved to Slot " + slotI, "ok");
-      } else if (sAct === "rename") {
-        const cur = getSlotMeta(slotI);
-        if (!cur) return;
-        const name = prompt("New label:", cur.label);
-        if (!name) return;
-        const data = loadSlot(slotI);
-        data.label = name;
-        localStorage.setItem(slotKey(slotI), JSON.stringify(data));
-        openModal("slots");
-      } else if (sAct === "clear") {
-        if (!confirm("Clear Slot " + slotI + "?")) return;
-        clearSlot(slotI);
-        openModal("slots");
-      }
+      const slotEl = e.target.closest("[data-slot-act]");
+      if (slotEl) handleSlotAction(slotEl.dataset.slotAct, parseInt(slotEl.dataset.slot, 10));
     });
 
     document.getElementById("modal-content").addEventListener("click", (e) => {
       if (e.target.id === "scene-question-idea") {
-        const q = SCENE_QUESTIONS[Math.floor(Math.random() * SCENE_QUESTIONS.length)];
-        document.getElementById("f-question").value = q;
+        document.getElementById("f-question").value = SCENE_QUESTIONS[Math.floor(Math.random() * SCENE_QUESTIONS.length)];
+        modalDirty = true;
       } else if (e.target.id === "focus-idea") {
-        const q = FOCUS_PROMPTS[Math.floor(Math.random() * FOCUS_PROMPTS.length)];
-        document.getElementById("f-focus-text").value = q;
+        document.getElementById("f-focus-text").value = FOCUS_PROMPTS[Math.floor(Math.random() * FOCUS_PROMPTS.length)];
+        modalDirty = true;
+      } else if (e.target.id === "seed-idea") {
+        const ta = document.getElementById("f-big-picture");
+        const i = (HISTORY_SEEDS.indexOf(ta.value) + 1) % HISTORY_SEEDS.length;
+        ta.value = HISTORY_SEEDS[i];
+        modalDirty = true;
+        toast("Customize it: what kind of nations, refugees or force? Keep it to one sentence.");
       }
     });
 
     document.addEventListener("change", (e) => {
-      if (e.target && e.target.name === "tone") {
-        document.querySelectorAll(".tone-radio label").forEach((lbl) => {
-          const input = lbl.querySelector("input");
-          lbl.classList.toggle("selected", input && input.checked);
-        });
+      const t = e.target;
+      if (!t || t.type !== "radio") return;
+      const group = t.closest(".tone-radio");
+      if (group) group.querySelectorAll("label").forEach((lbl) => {
+        const input = lbl.querySelector("input");
+        lbl.classList.toggle("selected", !!(input && input.checked));
+      });
+      if (t.name === "mode") {
+        const chars = document.getElementById("scene-chars");
+        if (chars) chars.classList.toggle("hidden", t.value === "dictated");
+      }
+      if (t.name === "palette-side") {
+        const hint = document.getElementById("palette-side-hint");
+        if (hint) hint.textContent = paletteHint(t.value);
       }
     });
 
     document.addEventListener("keydown", (e) => {
-      if (!document.getElementById("modal").classList.contains("open")) return;
-      if (e.key === "Escape") closeModal({ cancel: true });
-      if ((e.key === "Enter") && (e.ctrlKey || e.metaKey)) { applyModalSave(); }
+      if (modal.classList.contains("open")) {
+        if (e.key === "Escape") { e.preventDefault(); closeModal({ cancel: true, soft: true }); return; }
+        if (e.key === "Enter" && !e.isComposing) {
+          const t = e.target;
+          const singleLine = t && t.tagName === "INPUT" && t.type === "text";
+          if (e.ctrlKey || e.metaKey || singleLine) {
+            if (document.getElementById("modal-content").dataset.kind !== "slots") { e.preventDefault(); applyModalSave(); }
+          }
+        }
+        return;
+      }
+      if (e.key === "Escape") {
+        closePromptsPop();
+        exportWrap.classList.remove("open");
+        closeSheet();
+      }
     });
 
-    document.getElementById("timeline-root").addEventListener("click", (e) => {
+    // ---- Timeline
+    const timelineRoot = document.getElementById("timeline-root");
+    timelineRoot.addEventListener("click", (e) => {
       const actBtn = e.target.closest("[data-action]");
       if (actBtn) {
         e.stopPropagation();
@@ -1943,123 +2609,147 @@ body.zoom-overview .card--period { min-height: 160px; }
         const cardId = actBtn.dataset.cardId;
         const kind = actBtn.dataset.kind;
         if (action === "edit") openModal(kind, cardId);
-        else if (action === "delete") {
-          if (!confirm("Delete this " + kind + "?")) return;
-          if (kind === "period") deletePeriod(cardId);
-          if (kind === "event") deleteEvent(cardId);
-          if (kind === "scene") deleteScene(cardId);
-          autosave(); renderAll();
-        } else if (action === "add-event") {
-          const periodId = actBtn.dataset.periodId;
+        else if (action === "delete") removeCard(kind, cardId);
+        else if (action === "add-event") {
           const node = makeBlankNode("event");
-          markFocused(node);
-          insertEventAt(periodId, node, findPeriod(periodId).events.length);
-          autosave(); renderAll();
+          if (!insertEventAt(actBtn.dataset.periodId, node, Infinity)) return;
+          commit();
           openModal("event", node.id, { isNew: true });
         } else if (action === "add-scene") {
-          const eventId = actBtn.dataset.eventId;
-          const ctx = findEventCtx(eventId);
-          if (!ctx) return;
           const node = makeBlankNode("scene");
-          markFocused(node);
-          insertSceneAt(eventId, node, ctx.event.scenes.length);
-          autosave(); renderAll();
+          if (!insertSceneAt(actBtn.dataset.eventId, node, Infinity)) return;
+          commit();
           openModal("scene", node.id, { isNew: true });
         }
         return;
       }
       const insertSlot = e.target.closest("[data-insert-period-at]");
       if (insertSlot) {
-        const at = parseInt(insertSlot.dataset.insertPeriodAt, 10);
         const node = makeBlankNode("period");
-        markFocused(node);
-        insertPeriodAt(node, at);
-        autosave(); renderAll();
+        insertPeriodAt(node, parseInt(insertSlot.dataset.insertPeriodAt, 10));
+        commit();
         openModal("period", node.id, { isNew: true });
         return;
       }
       const card = e.target.closest(".card");
-      if (card) {
-        const id = card.dataset.cardId;
-        const kind = card.dataset.cardType;
-        openModal(kind, id);
+      if (card) openModal(card.dataset.cardType, card.dataset.cardId);
+    });
+    timelineRoot.addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("card")) {
+        e.preventDefault();
+        openModal(e.target.dataset.cardType, e.target.dataset.cardId);
       }
+    });
+
+    // ---- Tray cards: click / tap to add
+    document.querySelectorAll("#tray, #sheet-tray-contents").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        const card = e.target.closest(".tray-card");
+        if (card) addFromTray(card.dataset.cardType);
+      });
+      el.addEventListener("keydown", (e) => {
+        const card = e.target.closest(".tray-card");
+        if (card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); addFromTray(card.dataset.cardType); }
+      });
     });
 
     const wb = document.getElementById("dismiss-welcome");
     if (wb) wb.addEventListener("click", () => document.getElementById("welcome-banner").classList.add("hidden"));
 
     document.getElementById("set-focus-btn").addEventListener("click", () => openModal("focus"));
-    document.getElementById("clear-focus-hl").addEventListener("click", () => {
-      state.timeline.periods.forEach((p) => {
-        p.focusedInRound = null;
-        p.events.forEach((e) => { e.focusedInRound = null; e.scenes.forEach((s) => s.focusedInRound = null); });
-      });
-      autosave(); renderAll();
-    });
-    document.getElementById("add-palette-yes").addEventListener("click", () => openModal("palette-add", null, { side: "yes" }));
-    document.getElementById("add-palette-no").addEventListener("click", () => openModal("palette-add", null, { side: "no" }));
-    document.getElementById("add-legacy-btn").addEventListener("click", () => openModal("legacy-add"));
-    document.getElementById("add-player-btn").addEventListener("click", () => openModal("player-add"));
+    document.getElementById("clear-focus-hl").addEventListener("click", clearHighlights);
+    document.getElementById("add-palette-yes").addEventListener("click", () => openModal("palette", null, { side: "yes" }));
+    document.getElementById("add-palette-no").addEventListener("click", () => openModal("palette", null, { side: "no" }));
+    document.getElementById("add-legacy-btn").addEventListener("click", () => openModal("legacy"));
+    document.getElementById("add-player-btn").addEventListener("click", () => openModal("player"));
 
-    document.getElementById("side").addEventListener("click", (e) => {
-      const pd = e.target.dataset.paletteDel;
-      if (pd) {
-        const id = e.target.dataset.id;
-        state.palette[pd] = state.palette[pd].filter((i) => i.id !== id);
-        autosave(); renderAll();
+    // ---- List items + shared actions, in the side panel and the mobile sheets alike
+    const onListClick = (e) => {
+      const t = e.target;
+      const actEl = t.closest("[data-ui-act]");
+      if (actEl) { e.preventDefault(); runUiAction(actEl.dataset.uiAct); return; }
+      const del = t.closest("[data-palette-del], [data-legacy-del], [data-player-del]");
+      if (del) {
+        if (del.dataset.paletteDel) removePaletteItem(del.dataset.id);
+        else if (del.dataset.legacyDel) removeLegacy(del.dataset.legacyDel);
+        else removePlayer(del.dataset.playerDel);
+        return;
       }
-      const ld = e.target.dataset.legacyDel;
-      if (ld) {
-        state.legacies = state.legacies.filter((l) => l.id !== ld);
-        autosave(); renderAll();
+      const edit = t.closest("[data-edit-palette], [data-edit-legacy], [data-edit-player]");
+      if (edit) {
+        closeSheet();
+        if (edit.dataset.editPalette) openModal("palette", edit.dataset.editPalette);
+        else if (edit.dataset.editLegacy) openModal("legacy", edit.dataset.editLegacy);
+        else openModal("player", edit.dataset.editPlayer);
       }
-      const plD = e.target.dataset.playerDel;
-      if (plD) {
-        if (!confirm("Remove this player?")) return;
-        state.players = state.players.filter((p) => p.id !== plD);
-        if (state.round.lensPlayerId === plD) state.round.lensPlayerId = state.players[0] ? state.players[0].id : null;
-        let orphaned = 0;
-        state.legacies.forEach((l) => { if (l.ownerPlayerId === plD) { l.ownerPlayerId = null; orphaned++; } });
-        if (orphaned) toast(`${orphaned} legacy orphaned`);
-        autosave(); renderAll();
-      }
-    });
+    };
+    document.getElementById("side").addEventListener("click", onListClick);
+    document.querySelectorAll(".sheet").forEach((s) => s.addEventListener("click", onListClick));
+    // <details> "toggle" doesn't bubble; remember the Past Foci open state across re-renders
+    document.addEventListener("toggle", (e) => {
+      if (e.target.classList && e.target.classList.contains("focus-history")) ui.historyOpen = e.target.open;
+    }, true);
 
+    // ---- Mobile tab bar / sheets
     document.getElementById("tabbar").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-sheet]");
       if (!btn) return;
-      openSheet(btn.dataset.sheet);
+      if (ui.activeSheet === btn.dataset.sheet) closeSheet(); else openSheet(btn.dataset.sheet);
     });
     document.getElementById("sheet-backdrop").addEventListener("click", closeSheet);
+  }
 
-    ["sheet-focus", "sheet-palette", "sheet-legacy", "sheet-players"].forEach((sheetId) => {
-      document.getElementById(sheetId).addEventListener("click", (e) => {
-        if (e.target.id === "sheet-set-focus") { closeSheet(); openModal("focus"); }
-        if (e.target.id === "sheet-clear-hl") document.getElementById("clear-focus-hl").click();
-        if (e.target.id === "sheet-next-phase") nextPhase();
-        if (e.target.id === "sheet-add-yes") { closeSheet(); openModal("palette-add", null, { side: "yes" }); }
-        if (e.target.id === "sheet-add-no")  { closeSheet(); openModal("palette-add", null, { side: "no" }); }
-        if (e.target.id === "sheet-add-legacy") { closeSheet(); openModal("legacy-add"); }
-        if (e.target.id === "sheet-add-player") { closeSheet(); openModal("player-add"); }
-
-        const pd = e.target.dataset.paletteDel;
-        if (pd) {
-          const id = e.target.dataset.id;
-          state.palette[pd] = state.palette[pd].filter((i) => i.id !== id);
-          autosave(); renderAll();
-        }
-        const ld = e.target.dataset.legacyDel;
-        if (ld) { state.legacies = state.legacies.filter((l) => l.id !== ld); autosave(); renderAll(); }
-        const plD = e.target.dataset.playerDel;
-        if (plD) {
-          if (!confirm("Remove this player?")) return;
-          state.players = state.players.filter((p) => p.id !== plD);
-          if (state.round.lensPlayerId === plD) state.round.lensPlayerId = state.players[0] ? state.players[0].id : null;
-          autosave(); renderAll();
-        }
-      });
-    });
+  function handleSlotAction(act, i) {
+    if (!i) return;
+    const meta = getSlotMeta(i);
+    if (act === "load") {
+      if (!loadSlot(i)) return;
+      autosave.flush();
+      adoptState(loadSlot(i).state);
+      activeSlot = i;
+      store.set(activeKey(), String(activeSlot));
+      closeAndRerender();
+      toast(`Loaded Slot ${i}: ${getSlotMeta(i).label}`, "ok");
+    } else if (act === "copy") {
+      if (meta && !confirm(`Replace “${meta.label}” in Slot ${i} with a copy of the game you're playing?`)) return;
+      autosave.flush();
+      const cur = loadSlot(activeSlot);
+      writeSlot(i, state, cur && !isAutoLabelled(cur) ? cur.label : null);
+      openModal("slots");
+      toast(`Copied to Slot ${i}`, "ok");
+    } else if (act === "new") {
+      autosave.flush();
+      state = emptyState();
+      activeSlot = i;
+      store.set(activeKey(), String(activeSlot));
+      saveSlot(i, null);
+      closeAndRerender();
+      document.getElementById("welcome-banner").classList.add("hidden");
+      toast(`New game in Slot ${i}`, "ok");
+      openModal("big-picture");
+    } else if (act === "rename") {
+      const cur = meta ? meta.label : autoLabel(state);
+      const name = prompt("Name this game:", cur);
+      if (name === null) return;
+      const trimmed = name.trim();
+      if (i === activeSlot) { autosave.flush(); }
+      const data = loadSlot(i) || { state };
+      // Blank name: go back to naming the slot after its Big Picture
+      store.set(slotKey(i), JSON.stringify({ label: trimmed || autoLabel(data.state), labelAuto: !trimmed, savedAt: data.savedAt || now(), state: data.state }));
+      openModal("slots");
+    } else if (act === "clear") {
+      if (i === activeSlot) {
+        if (!confirm(`Erase the game you're playing (Slot ${i}) and start a blank one?\n\nThis can't be undone. Export ▸ JSON first if you want a copy.`)) return;
+        state = emptyState();
+        saveSlot(i, null);
+        closeAndRerender();
+        toast(`Slot ${i} erased`, "ok");
+      } else {
+        if (!confirm(`Clear Slot ${i} (“${meta ? meta.label : ""}”)? This can't be undone.`)) return;
+        clearSlot(i);
+        openModal("slots");
+      }
+    }
   }
 
   function openSheet(name) {
@@ -2069,10 +2759,12 @@ body.zoom-overview .card--period { min-height: 160px; }
     document.body.classList.add("sheet-open");
     el.classList.add("open");
     ui.activeSheet = name;
+    document.querySelectorAll("#tabbar button").forEach((b) => b.classList.toggle("active", b.dataset.sheet === name));
   }
   function closeSheet() {
     document.querySelectorAll(".sheet").forEach((s) => s.classList.remove("open"));
     document.body.classList.remove("sheet-open");
+    document.querySelectorAll("#tabbar button").forEach((b) => b.classList.remove("active"));
     ui.activeSheet = null;
   }
 
